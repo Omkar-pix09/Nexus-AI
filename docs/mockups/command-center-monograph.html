@@ -1,0 +1,607 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Concept A — The Monograph · NEXUS AI Command Center</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Instrument+Sans:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --paper: #F7F4EE;
+      --paper-elevated: #FFFDF9;
+      --paper-margin: #EFEAE0;
+      --paper-inset: #E7E1D5;
+      --ink: #1A1A17;
+      --ink-secondary: #4A4942;
+      --ink-muted: #646158;
+      --rule: #DDD7CA;
+      --rule-strong: #C4BCAE;
+      --cobalt: #2743D6;
+      --cobalt-hover: #1E35B0;
+      --cobalt-soft: #E9EEFC;
+      --cobalt-rule: #BAC6F5;
+      --gap: #B23A32;
+      --gap-soft: #F7E9E7;
+      --gap-rule: #E2BDB9;
+      --font-serif: 'Newsreader', Georgia, serif;
+      --font-sans: 'Instrument Sans', system-ui, -apple-system, sans-serif;
+      --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
+      --shadow-sheet: 0 1px 2px rgba(26, 26, 23, 0.04), 0 8px 24px -12px rgba(26, 26, 23, 0.08);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { background: #E9E4DA; color: var(--ink); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+    button, input, select { font: inherit; color: inherit; }
+    a { color: inherit; text-decoration: none; }
+
+    /* Mockup chrome bar */
+    .mockup-bar {
+      position: sticky; top: 0; z-index: 50;
+      display: flex; align-items: center; justify-content: space-between; gap: 16px;
+      padding: 10px 20px; background: var(--ink); color: var(--paper);
+      font-family: var(--font-mono); font-size: 12px;
+    }
+    .mockup-bar .tag { color: #B9B4A7; }
+    .viewport-switch { display: inline-flex; gap: 4px; background: #2A2A25; padding: 3px; border-radius: 6px; }
+    .viewport-switch button {
+      border: 0; background: transparent; color: #D4CFC3; padding: 4px 10px;
+      border-radius: 4px; cursor: pointer; font-size: 11px; letter-spacing: 0.04em;
+    }
+    .viewport-switch button.active { background: var(--paper); color: var(--ink); font-weight: 500; }
+
+    .stage {
+      padding: 24px; display: flex; justify-content: center; gap: 28px; align-items: flex-start;
+      flex-wrap: wrap;
+    }
+
+    /* Frame containers */
+    .frame {
+      background: var(--paper);
+      border: 1px solid var(--rule-strong);
+      box-shadow: 0 20px 60px -24px rgba(26, 26, 23, 0.28);
+      overflow: hidden;
+    }
+    .frame-desktop { width: 100%; max-width: 1440px; border-radius: 6px; }
+    .frame-mobile { width: 390px; border-radius: 24px; border-width: 6px; border-color: #2A2A25; display: none; }
+    body.show-mobile .frame-desktop { display: none; }
+    body.show-mobile .frame-mobile { display: block; }
+    body.show-both .frame-desktop { display: block; }
+    body.show-both .frame-mobile { display: block; }
+
+    /* Shared micro tokens */
+    .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+    .serif { font-family: var(--font-serif); font-optical-sizing: auto; }
+    .eyebrow {
+      font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.1em;
+      text-transform: uppercase; color: var(--ink-muted); font-weight: 500;
+    }
+    .cite-ref {
+      display: inline-flex; align-items: center; justify-content: center;
+      font-family: var(--font-mono); font-size: 10px; font-weight: 500;
+      color: var(--cobalt); background: var(--cobalt-soft); border: 1px solid var(--cobalt-rule);
+      padding: 0 4px; border-radius: 3px; vertical-align: super; line-height: 1.4;
+      margin-left: 2px; cursor: pointer; transition: background 140ms ease, color 140ms ease;
+    }
+    .cite-ref:hover, .cite-ref.active { background: var(--cobalt); color: var(--paper-elevated); }
+    .badge {
+      display: inline-flex; align-items: center; gap: 5px;
+      font-family: var(--font-mono); font-size: 10.5px; letter-spacing: 0.03em;
+      padding: 2px 7px; border-radius: 3px; border: 1px solid var(--rule-strong);
+      color: var(--ink-secondary); background: var(--paper-elevated); white-space: nowrap;
+    }
+    .badge-calc { border-color: var(--cobalt-rule); color: var(--cobalt); background: var(--cobalt-soft); }
+    .badge-est { border-style: dashed; border-color: var(--rule-strong); color: var(--ink-secondary); background: repeating-linear-gradient(-45deg, transparent, transparent 4px, rgba(26,26,23,0.04) 4px, rgba(26,26,23,0.04) 8px); }
+    .badge-gap { border-color: var(--gap-rule); color: var(--gap); background: var(--gap-soft); }
+
+    .hatch {
+      background-image: repeating-linear-gradient(-45deg, rgba(39, 67, 214, 0.14), rgba(39, 67, 214, 0.14) 5px, rgba(39, 67, 214, 0.04) 5px, rgba(39, 67, 214, 0.04) 10px);
+    }
+
+    /* ==================== DESKTOP SHELL ==================== */
+    .atlas-shell {
+      display: grid;
+      grid-template-columns: 224px minmax(0, 1fr) 340px;
+      min-height: 860px;
+    }
+
+    /* Left Folio Index Rail */
+    .index-rail {
+      background: var(--paper);
+      border-right: 1px solid var(--rule);
+      padding: 24px 18px;
+      display: flex; flex-direction: column; justify-content: space-between;
+    }
+    .brand { display: flex; align-items: baseline; justify-content: space-between; padding-bottom: 16px; border-bottom: 1px solid var(--ink); }
+    .brand-name { font-family: var(--font-serif); font-size: 20px; font-weight: 600; letter-spacing: -0.02em; }
+    .brand-ed { font-family: var(--font-mono); font-size: 10px; color: var(--ink-muted); letter-spacing: 0.08em; }
+    .folio-nav { margin-top: 20px; display: flex; flex-direction: column; gap: 2px; }
+    .folio-nav a {
+      display: grid; grid-template-columns: 24px 1fr; align-items: center;
+      padding: 9px 10px; border-radius: 4px; font-size: 13.5px; color: var(--ink-secondary);
+      border-left: 2px solid transparent; transition: all 140ms ease;
+    }
+    .folio-nav a .num { font-family: var(--font-mono); font-size: 11px; color: var(--ink-muted); }
+    .folio-nav a:hover { background: var(--paper-margin); color: var(--ink); }
+    .folio-nav a.active {
+      background: var(--paper-elevated); color: var(--ink); font-weight: 600;
+      border-left-color: var(--cobalt); box-shadow: 0 1px 0 var(--rule);
+    }
+    .folio-nav a.active .num { color: var(--cobalt); }
+    .rail-footer { padding-top: 16px; border-top: 1px solid var(--rule); display: flex; flex-direction: column; gap: 12px; }
+    .role-select {
+      width: 100%; padding: 8px 10px; border-radius: 4px;
+      border: 1px solid var(--rule-strong); background: var(--paper-elevated);
+      font-size: 12.5px; font-weight: 500;
+    }
+    .status-line { display: flex; align-items: center; gap: 7px; font-family: var(--font-mono); font-size: 11px; color: var(--ink-muted); }
+    .status-dot { width: 7px; height: 7px; border-radius: 999px; background: var(--ink-muted); }
+
+    /* Center Primary Plate */
+    .plate { padding: 28px 40px 44px; min-width: 0; }
+    .running-head {
+      display: flex; align-items: center; justify-content: space-between;
+      padding-bottom: 12px; border-bottom: 1px solid var(--rule); margin-bottom: 28px;
+      font-family: var(--font-mono); font-size: 11px; color: var(--ink-muted); letter-spacing: 0.06em;
+    }
+    .headline {
+      font-family: var(--font-serif); font-size: 40px; line-height: 1.08;
+      letter-spacing: -0.025em; font-weight: 500; color: var(--ink); max-width: 22ch;
+    }
+    .headline em { font-style: italic; color: var(--cobalt); font-weight: 400; }
+    .subhead {
+      margin-top: 12px; font-size: 15px; line-height: 1.55; color: var(--ink-secondary); max-width: 60ch;
+    }
+
+    /* Coverage Figure Strip — Hairline ruled, NOT repeated boxes */
+    .coverage-plate {
+      margin-top: 28px; padding: 22px 24px;
+      background: var(--paper-elevated); border: 1px solid var(--rule);
+      border-radius: 4px; box-shadow: var(--shadow-sheet);
+    }
+    .cov-top { display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; flex-wrap: wrap; }
+    .cov-num { font-family: var(--font-mono); font-size: 44px; line-height: 1; font-weight: 500; letter-spacing: -0.03em; color: var(--ink); }
+    .cov-num span { font-size: 20px; color: var(--ink-muted); margin-left: 2px; }
+    .cov-meta { display: flex; gap: 24px; align-items: center; }
+    .cov-stat { padding-left: 16px; border-left: 1px solid var(--rule); }
+    .cov-stat .v { font-family: var(--font-mono); font-size: 19px; font-weight: 500; color: var(--ink); }
+    .cov-stat .v.is-gap { color: var(--gap); }
+    .cov-stat .k { font-family: var(--font-mono); font-size: 10.5px; color: var(--ink-muted); text-transform: uppercase; letter-spacing: 0.06em; margin-top: 2px; }
+
+    /* Proportional atlas bar */
+    .atlas-bar-wrap { margin-top: 20px; }
+    .atlas-bar {
+      position: relative; height: 14px; background: var(--paper-margin);
+      border: 1px solid var(--rule-strong); border-radius: 2px; overflow: hidden;
+      display: flex;
+    }
+    .seg-solid { height: 100%; background: var(--cobalt); }
+    .seg-est { height: 100%; border-left: 1px dashed var(--cobalt); }
+    .seg-ticks {
+      display: flex; justify-content: space-between; margin-top: 6px;
+      font-family: var(--font-mono); font-size: 10px; color: var(--ink-muted);
+    }
+    .legend-row { display: flex; flex-wrap: wrap; gap: 16px; margin-top: 12px; font-size: 12px; color: var(--ink-secondary); }
+    .legend-row span { display: inline-flex; align-items: center; gap: 6px; }
+    .sw { width: 10px; height: 10px; border-radius: 2px; display: inline-block; }
+    .sw-cobalt { background: var(--cobalt); }
+    .sw-hatch { border: 1px dashed var(--cobalt); background: repeating-linear-gradient(-45deg, rgba(39,67,214,0.18), rgba(39,67,214,0.18) 3px, transparent 3px, transparent 6px); }
+    .sw-gap { background: var(--gap); }
+
+    /* Inline Voice Strip — calm, grounded, state-driven */
+    .voice-strip {
+      margin-top: 20px; display: flex; align-items: center; gap: 14px;
+      padding: 12px 14px; background: var(--paper-elevated);
+      border: 1px solid var(--rule-strong); border-radius: 6px;
+    }
+    .voice-btn {
+      flex-shrink: 0; width: 40px; height: 40px; border-radius: 999px;
+      border: 1px solid var(--cobalt); background: var(--cobalt); color: var(--paper-elevated);
+      display: inline-flex; align-items: center; justify-content: center; cursor: pointer;
+      transition: transform 150ms ease, background 150ms ease;
+    }
+    .voice-btn:hover { background: var(--cobalt-hover); }
+    .voice-btn.listening { box-shadow: 0 0 0 6px var(--cobalt-soft); }
+    .voice-input {
+      flex: 1; min-width: 0; border: 0; background: transparent;
+      font-size: 14px; color: var(--ink); outline: none;
+    }
+    .voice-input::placeholder { color: var(--ink-muted); }
+    .kbd {
+      font-family: var(--font-mono); font-size: 10.5px; color: var(--ink-muted);
+      border: 1px solid var(--rule-strong); border-radius: 3px; padding: 2px 6px;
+      background: var(--paper); white-space: nowrap;
+    }
+
+    /* Section rules */
+    .section { margin-top: 30px; }
+    .section-head {
+      display: flex; align-items: baseline; justify-content: space-between;
+      padding-bottom: 8px; border-bottom: 1px solid var(--ink); margin-bottom: 4px;
+    }
+    .section-head h2 { font-family: var(--font-serif); font-size: 20px; font-weight: 500; letter-spacing: -0.015em; }
+
+    /* Weekly ledger table */
+    .ledger-row {
+      display: grid; grid-template-columns: 1fr 180px 72px 86px; align-items: center; gap: 12px;
+      padding: 13px 0; border-bottom: 1px solid var(--rule); font-size: 13.5px;
+    }
+    .ledger-skill { font-weight: 600; color: var(--ink); display: flex; align-items: center; gap: 8px; }
+    .mini-track { height: 6px; background: var(--paper-margin); border-radius: 2px; overflow: hidden; }
+    .mini-fill { height: 100%; background: var(--cobalt); }
+    .mini-fill.gap { background: var(--gap); }
+    .ledger-hrs { font-family: var(--font-mono); font-size: 13px; text-align: right; color: var(--ink); }
+    .ledger-act { text-align: right; }
+    .text-btn {
+      border: 0; background: transparent; color: var(--cobalt); font-family: var(--font-mono);
+      font-size: 11px; cursor: pointer; text-decoration: underline; text-underline-offset: 3px;
+    }
+
+    /* Gaps inline row */
+    .gap-strip { margin-top: 14px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .gap-chip {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 4px 10px; border-radius: 3px; font-size: 12px; font-weight: 500;
+      border: 1px solid var(--gap-rule); background: var(--gap-soft); color: var(--gap);
+    }
+    .gap-chip span { font-family: var(--font-mono); font-size: 10.5px; opacity: 0.85; }
+
+    /* Task composer */
+    .task-empty {
+      padding: 18px 0; border-bottom: 1px dashed var(--rule-strong);
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      font-size: 13.5px; color: var(--ink-secondary);
+    }
+    .btn-primary {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 7px 14px; border-radius: 4px; border: 1px solid var(--cobalt);
+      background: var(--cobalt); color: var(--paper-elevated); font-size: 12.5px; font-weight: 500; cursor: pointer;
+    }
+    .btn-outline {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 6px 12px; border-radius: 4px; border: 1px solid var(--rule-strong);
+      background: var(--paper-elevated); color: var(--ink); font-size: 12.5px; font-weight: 500; cursor: pointer;
+    }
+
+    /* Right Margin-Note Citation Rail */
+    .margin-rail {
+      background: var(--paper-margin);
+      border-left: 1px solid var(--rule);
+      padding: 28px 22px 40px;
+      display: flex; flex-direction: column; gap: 22px;
+    }
+    .margin-title {
+      font-family: var(--font-mono); font-size: 11px; text-transform: uppercase;
+      letter-spacing: 0.1em; color: var(--ink-muted); padding-bottom: 10px;
+      border-bottom: 1px solid var(--rule-strong); display: flex; justify-content: space-between;
+    }
+    .note-list { display: flex; flex-direction: column; gap: 14px; }
+    .note {
+      padding-left: 12px; border-left: 2px solid var(--rule-strong);
+      font-size: 12.5px; line-height: 1.5; color: var(--ink-secondary);
+      transition: border-color 150ms ease, background 150ms ease;
+      padding-top: 2px; padding-bottom: 2px;
+    }
+    .note.active { border-left-color: var(--cobalt); background: var(--cobalt-soft); padding: 8px 10px; border-radius: 0 3px 3px 0; }
+    .note-head { display: flex; align-items: center; gap: 6px; margin-bottom: 3px; font-family: var(--font-mono); font-size: 11px; color: var(--ink); font-weight: 600; }
+    .note-num { color: var(--cobalt); }
+    .note-src { font-family: var(--font-mono); font-size: 10.5px; color: var(--ink-muted); margin-top: 3px; display: block; word-break: break-all; }
+
+    .upload-box {
+      padding: 14px; border: 1px dashed var(--rule-strong); border-radius: 4px;
+      background: var(--paper); display: flex; flex-direction: column; gap: 8px;
+    }
+    .disclaimer {
+      font-size: 11.5px; line-height: 1.5; color: var(--ink-secondary);
+      padding-top: 12px; border-top: 1px solid var(--rule-strong); margin-top: auto;
+    }
+
+    /* ==================== MOBILE FRAME (390px) ==================== */
+    .mob-top {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 14px 18px; border-bottom: 1px solid var(--rule); background: var(--paper-elevated);
+    }
+    .mob-body { padding: 18px 18px 88px; display: flex; flex-direction: column; gap: 18px; }
+    .mob-headline { font-family: var(--font-serif); font-size: 27px; line-height: 1.12; letter-spacing: -0.02em; }
+    .mob-headline em { color: var(--cobalt); font-style: italic; }
+    .mob-kpis {
+      display: grid; grid-template-columns: 1fr 1fr; border: 1px solid var(--rule);
+      background: var(--paper-elevated); border-radius: 4px; overflow: hidden;
+    }
+    .mob-kpis > div { padding: 12px 14px; border-right: 1px solid var(--rule); border-bottom: 1px solid var(--rule); }
+    .mob-kpis > div:nth-child(2n) { border-right: 0; }
+    .mob-kpis > div:nth-last-child(-n+2) { border-bottom: 0; }
+    .mob-tabs {
+      display: grid; grid-template-columns: repeat(5, 1fr);
+      border-top: 1px solid var(--rule-strong); background: var(--paper-elevated);
+      padding: 8px 6px 12px; font-family: var(--font-mono); font-size: 9.5px; text-align: center;
+      color: var(--ink-muted);
+    }
+    .mob-tabs a { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 4px 0; }
+    .mob-tabs a.active { color: var(--cobalt); font-weight: 600; }
+    .mob-details {
+      border: 1px solid var(--rule); background: var(--paper-margin); border-radius: 4px; padding: 10px 12px;
+    }
+    .mob-details summary { font-family: var(--font-mono); font-size: 11px; color: var(--ink); font-weight: 500; cursor: pointer; list-style: none; display: flex; justify-content: space-between; }
+    .mob-row { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--rule); font-size: 13px; }
+  </style>
+</head>
+<body class="show-both">
+  <div class="mockup-bar">
+    <div><strong>CONCEPT A · THE MONOGRAPH</strong> <span class="tag">— Asymmetric Editorial Folio &amp; Margin-Note Citations · Real SQLite sample data</span></div>
+    <div class="viewport-switch" role="group" aria-label="Viewport preview">
+      <button type="button" class="active" data-mode="show-both">Desktop + Mobile</button>
+      <button type="button" data-mode="show-desktop">Desktop 1440</button>
+      <button type="button" data-mode="show-mobile">Mobile 390</button>
+    </div>
+  </div>
+
+  <main class="stage">
+    <!-- DESKTOP 1440px -->
+    <section class="frame frame-desktop" aria-label="Concept A Desktop Command Center">
+      <div class="atlas-shell">
+        <!-- Left Index Rail -->
+        <aside class="index-rail">
+          <div>
+            <div class="brand">
+              <span class="brand-name">NEXUS</span>
+              <span class="brand-ed">ATLAS v2</span>
+            </div>
+            <nav class="folio-nav" aria-label="Primary">
+              <a href="#command" class="active"><span class="num">01</span><span>Command Center</span></a>
+              <a href="#graph"><span class="num">02</span><span>Skill Atlas</span></a>
+              <a href="#simulate"><span class="num">03</span><span>Simulation Lab</span></a>
+              <a href="#evidence"><span class="num">04</span><span>Evidence Explorer</span></a>
+              <a href="#research"><span class="num">05</span><span>Research Room</span></a>
+              <a href="#design"><span class="num">06</span><span>Design System</span></a>
+            </nav>
+          </div>
+          <div class="rail-footer">
+            <div>
+              <label class="eyebrow" for="role-a" style="display:block;margin-bottom:6px">Target role</label>
+              <select id="role-a" class="role-select">
+                <option>AI/ML Engineer (Fresher)</option>
+                <option>Full-Stack Engineer (Fresher)</option>
+                <option>AI-Powered Full-Stack Engineer</option>
+              </select>
+            </div>
+            <div class="status-line">
+              <span class="status-dot" aria-hidden="true"></span>
+              <span>Offline mode (no LLM key)</span>
+            </div>
+          </div>
+        </aside>
+
+        <!-- Primary Editorial Plate -->
+        <div class="plate">
+          <div class="running-head">
+            <span>PLATE 01 · COMMAND CENTER</span>
+            <span>TARGET: AI/ML ENGINEER (FRESHER) · SAMPLE DATA</span>
+          </div>
+
+          <header>
+            <h1 class="headline">Your evidence covers <em>44.8%</em> of this role.<button class="cite-ref active" data-cite="1" aria-label="Citation 1">[1]</button></h1>
+            <p class="subhead">
+              Levels come strictly from keyword mentions across your own uploaded resumes and project reports—never job descriptions. Nothing here predicts hiring.
+            </p>
+          </header>
+
+          <!-- Unified Coverage Plate (no repeated cards) -->
+          <section class="coverage-plate" aria-label="Skill coverage summary">
+            <div class="cov-top">
+              <div>
+                <div class="eyebrow" style="display:flex;align-items:center;gap:8px;margin-bottom:6px">
+                  <span>Estimated skill coverage</span>
+                  <span class="badge badge-est">Estimated</span>
+                </div>
+                <div class="cov-num">44.8<span>%</span></div>
+              </div>
+              <div class="cov-meta">
+                <div class="cov-stat"><div class="v is-gap">5</div><div class="k">Critical gaps<button class="cite-ref" data-cite="2">[2]</button></div></div>
+                <div class="cov-stat"><div class="v">5</div><div class="k">Docs indexed<button class="cite-ref" data-cite="3">[3]</button></div></div>
+                <div class="cov-stat"><div class="v">39</div><div class="k">Evidence links<button class="cite-ref" data-cite="3">[3]</button></div></div>
+                <div class="cov-stat"><div class="v">0</div><div class="k">Open tasks</div></div>
+              </div>
+            </div>
+
+            <div class="atlas-bar-wrap">
+              <div class="atlas-bar" role="img" aria-label="44.8 percent current estimated coverage, 55.2 percent remaining gap">
+                <div class="seg-solid" style="width:44.8%"></div>
+                <div class="seg-est hatch" style="width:16.4%" title="7-day calculated potential (estimated range)"></div>
+              </div>
+              <div class="seg-ticks">
+                <span>0%</span><span>25%</span><span>50% threshold</span><span>75%</span><span>100%</span>
+              </div>
+              <div class="legend-row">
+                <span><i class="sw sw-cobalt"></i> Current evidence (44.8%, estimated)</span>
+                <span><i class="sw sw-hatch"></i> 7-day study window (16.8h, calculated)</span>
+                <span><i class="sw sw-gap"></i> Uncovered requirement gap</span>
+              </div>
+            </div>
+          </section>
+
+          <!-- Calm inline Voice / Prompt Bar -->
+          <section class="voice-strip" aria-label="Voice and text command">
+            <button type="button" class="voice-btn" id="orb-toggle-a" aria-label="Push to talk" title="Hold Space or click to speak">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/></svg>
+            </button>
+            <input class="voice-input" type="text" placeholder="Ask your evidence or simulate: “Plan 30 days focusing on LLMs”" aria-label="Command input" />
+            <span class="kbd">Space</span>
+            <button type="button" class="btn-outline" style="padding:6px 10px;font-size:12px">Run</button>
+          </section>
+          <p class="mono" id="voice-status-a" style="margin-top:6px;font-size:11px;color:var(--ink-muted)">Voice idle · Push-to-talk uses browser speech recognition; text always works.</p>
+
+          <!-- 7-Day Calculated Action Ledger -->
+          <section class="section">
+            <div class="section-head">
+              <h2>Recommended 7-day focus<button class="cite-ref" data-cite="4">[4]</button></h2>
+              <span class="badge badge-calc">Calculated · 16.8h window</span>
+            </div>
+            <div>
+              <div class="ledger-row">
+                <div class="ledger-skill">LLMs <span class="badge badge-gap">Gap · 0%</span></div>
+                <div><div class="mini-track"><div class="mini-fill gap" style="width:4%"></div></div></div>
+                <div class="ledger-hrs">9.1 h</div>
+                <div class="ledger-act"><button class="text-btn">+ Add task</button></div>
+              </div>
+              <div class="ledger-row">
+                <div class="ledger-skill">LangChain <span class="badge badge-gap">Gap · 0%</span></div>
+                <div><div class="mini-track"><div class="mini-fill gap" style="width:4%"></div></div></div>
+                <div class="ledger-hrs">6.0 h</div>
+                <div class="ledger-act"><button class="text-btn">+ Add task</button></div>
+              </div>
+              <div class="ledger-row">
+                <div class="ledger-skill">Prompt Engineering <span class="badge badge-est">37%</span></div>
+                <div><div class="mini-track"><div class="mini-fill" style="width:37%"></div></div></div>
+                <div class="ledger-hrs">1.7 h</div>
+                <div class="ledger-act"><button class="text-btn">+ Add task</button></div>
+              </div>
+            </div>
+            <div class="gap-strip">
+              <span class="eyebrow" style="margin-right:4px">All 5 gaps:</span>
+              <span class="gap-chip">LLMs <span>0% · w 0.8</span></span>
+              <span class="gap-chip">Deep Learning <span>0% · w 0.6</span></span>
+              <span class="gap-chip">NLP <span>42% · w 0.6</span></span>
+              <span class="gap-chip">LangChain <span>0% · w 0.5</span></span>
+              <span class="gap-chip">Statistics <span>0% · w 0.5</span></span>
+            </div>
+          </section>
+
+          <!-- Tasks section -->
+          <section class="section">
+            <div class="section-head">
+              <h2>Tasks linked to your skill map<button class="cite-ref" data-cite="5">[5]</button></h2>
+              <button class="btn-outline" style="padding:4px 10px;font-size:11.5px">+ New task</button>
+            </div>
+            <div class="task-empty">
+              <span>No open tasks yet. Adopt a plan in the Simulation Lab or add one of the 7-day blocks above.</span>
+              <button class="btn-primary">Open Simulation Lab</button>
+            </div>
+          </section>
+        </div>
+
+        <!-- Right Margin-Note Citation Rail -->
+        <aside class="margin-rail" aria-label="Source citations and activity">
+          <div class="margin-title"><span>Margin Notes &amp; Sources</span><span>[1–5]</span></div>
+          <div class="note-list">
+            <article class="note active" data-note="1">
+              <div class="note-head"><span class="note-num">[1]</span> Coverage Formula</div>
+              Weighted mean of estimated skill levels across target role requirements: <code class="mono" style="font-size:11px">Σ(w·level) / Σw</code>.
+              <span class="note-src">backend/app/services/simulator.py · coverage()</span>
+            </article>
+            <article class="note" data-note="2">
+              <div class="note-head"><span class="note-num">[2]</span> Gap Definition</div>
+              Flagged when role requirement weight &ge; 0.5 and estimated level &lt; 0.5.
+              <span class="note-src">backend/app/services/graph.py · build()</span>
+            </article>
+            <article class="note" data-note="3">
+              <div class="note-head"><span class="note-num">[3]</span> Indexed Corpus (5 docs)</div>
+              resume.pdf (4 chunks), sample_resume.md (2), sample_project_report.md (2), jd_ai_ml_engineer.md (1), jd_fullstack_engineer.md (1).
+              <span class="note-src">SQLite · documents &amp; chunks</span>
+            </article>
+            <article class="note" data-note="4">
+              <div class="note-head"><span class="note-num">[4]</span> 7-Day Allocation</div>
+              Greedy marginal-gain optimizer over 7 days &times; 3 h/day &times; 0.8 efficiency = 16.8 productive hours.
+              <span class="note-src">backend/app/services/simulator.py · optimise()</span>
+            </article>
+            <article class="note" data-note="5">
+              <div class="note-head"><span class="note-num">[5]</span> Level Heuristic</div>
+              <code class="mono" style="font-size:11px">min(0.70, 0.20 + 0.12·docs + 0.05·min(mentions, 6)) + task_bonus</code>
+              <span class="note-src">backend/app/services/skills.py · levels()</span>
+            </article>
+          </div>
+
+          <div class="upload-box">
+            <span class="eyebrow">Add evidence</span>
+            <p style="font-size:12px;color:var(--ink-secondary);line-height:1.45">Upload PDF, MD, or TXT. Include “resume”, “project”, or “jd” in the filename for accurate tagging.</p>
+            <button class="btn-outline" style="justify-content:center">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/></svg>
+              Upload document
+            </button>
+          </div>
+
+          <p class="disclaimer">
+            <strong>Scope &amp; honesty:</strong> Sample documents are labelled <span class="mono">SAMPLE DATA</span>. Coverage estimates reflect keyword evidence only and never predict hiring outcomes.
+          </p>
+        </aside>
+      </div>
+    </section>
+
+    <!-- MOBILE 390px -->
+    <section class="frame frame-mobile" aria-label="Concept A Mobile Command Center">
+      <div class="mob-top">
+        <span class="brand-name" style="font-size:17px">NEXUS</span>
+        <span class="badge" style="font-size:10px">AI/ML Engineer</span>
+      </div>
+      <div class="mob-body">
+        <div>
+          <p class="eyebrow" style="margin-bottom:6px">Plate 01 · Sample data</p>
+          <h1 class="mob-headline">Your evidence covers <em>44.8%</em> of this role.</h1>
+        </div>
+        <div class="mob-kpis">
+          <div><div class="eyebrow">Coverage</div><div class="mono" style="font-size:22px;font-weight:500;margin-top:2px">44.8%</div><div class="mono" style="font-size:9.5px;color:var(--ink-muted)">Estimated [1]</div></div>
+          <div><div class="eyebrow">Critical gaps</div><div class="mono" style="font-size:22px;font-weight:500;color:var(--gap);margin-top:2px">5</div><div class="mono" style="font-size:9.5px;color:var(--ink-muted)">weight &ge; 0.5 [2]</div></div>
+          <div><div class="eyebrow">Docs</div><div class="mono" style="font-size:18px;font-weight:500;margin-top:2px">5</div></div>
+          <div><div class="eyebrow">Links</div><div class="mono" style="font-size:18px;font-weight:500;margin-top:2px">39</div></div>
+        </div>
+
+        <div class="voice-strip" style="padding:10px 12px">
+          <button class="voice-btn" style="width:36px;height:36px" aria-label="Push to talk">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/></svg>
+          </button>
+          <input class="voice-input" style="font-size:13px" placeholder="Ask or simulate…" />
+        </div>
+
+        <div>
+          <div class="section-head" style="margin-bottom:2px"><h2 style="font-size:17px">7-day focus</h2><span class="badge badge-calc">16.8h</span></div>
+          <div class="mob-row"><span><strong>LLMs</strong> <span class="badge badge-gap" style="margin-left:4px">Gap</span></span><span class="mono">9.1h</span></div>
+          <div class="mob-row"><span><strong>LangChain</strong> <span class="badge badge-gap" style="margin-left:4px">Gap</span></span><span class="mono">6.0h</span></div>
+          <div class="mob-row"><span><strong>Prompt Eng.</strong></span><span class="mono">1.7h</span></div>
+        </div>
+
+        <details class="mob-details">
+          <summary><span>Sources &amp; margin notes [1–5]</span><span>Expand</span></summary>
+          <p style="font-size:11.5px;color:var(--ink-secondary);margin-top:8px;line-height:1.5">
+            <strong>[1]</strong> Σ(w·level)/Σw from simulator.py · <strong>[3]</strong> 5 indexed docs · <strong>[5]</strong> Keyword evidence heuristic. Never predicts hiring.
+          </p>
+        </details>
+      </div>
+      <nav class="mob-tabs" aria-label="Mobile primary">
+        <a class="active" href="#c"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>Home</a>
+        <a href="#g"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="6" cy="6" r="2"/><circle cx="18" cy="6" r="2"/><circle cx="12" cy="18" r="2"/><path d="M8 6h8M7 8l4 8M17 8l-4 8"/></svg>Atlas</a>
+        <a href="#s"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M10 2v7l-5 9a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-9V2"/></svg>Simulate</a>
+        <a href="#e"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>Evidence</a>
+        <a href="#r"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>Research</a>
+      </nav>
+    </section>
+  </main>
+
+  <script>
+    document.querySelectorAll('.viewport-switch button').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.viewport-switch button').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        document.body.className = btn.dataset.mode;
+      });
+    });
+    document.querySelectorAll('.cite-ref').forEach(ref => {
+      ref.addEventListener('click', () => {
+        const id = ref.dataset.cite;
+        document.querySelectorAll('.cite-ref').forEach(r => r.classList.toggle('active', r.dataset.cite === id));
+        document.querySelectorAll('.note').forEach(n => n.classList.toggle('active', n.dataset.note === id));
+      });
+    });
+    const orbBtn = document.getElementById('orb-toggle-a');
+    const vStatus = document.getElementById('voice-status-a');
+    let listening = false;
+    orbBtn?.addEventListener('click', () => {
+      listening = !listening;
+      orbBtn.classList.toggle('listening', listening);
+      vStatus.textContent = listening
+        ? 'Listening… (preview state — no microphone opened in static mockup)'
+        : 'Voice idle · Push-to-talk uses browser speech recognition; text always works.';
+    });
+  </script>
+</body>
+</html>
