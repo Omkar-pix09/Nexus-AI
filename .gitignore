@@ -7,3 +7,5 @@ __pycache__/
 backend/data/*.db
 .pytest_cache/
 .DS_Store
+
+path/to/file
