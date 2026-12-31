@@ -1,12 +1,63 @@
-import React, { Suspense } from "react";
+import React, { Suspense, useEffect, useMemo, useState } from "react";
 import { Canvas } from "@react-three/fiber";
-import { EffectComposer, Bloom } from "@react-three/postprocessing";
-import { Node3D, Edge3D } from "./types";
+import * as THREE from "three";
+import type { Edge3D, Node3D } from "./types";
 import InstancedConstellation from "./InstancedConstellation";
-import FlowingEdgeParticles from "./FlowingEdgeParticles";
 import ConstellationLabels from "./ConstellationLabels";
 import CameraFlyController from "./CameraFlyController";
 import PerformanceMonitor from "./PerformanceMonitor";
+
+const AtlasEdges: React.FC<{ edges: Edge3D[] }> = ({ edges }) => {
+  const geometry = useMemo(() => {
+    const coords: number[] = [];
+    const colors: number[] = [];
+    const colRequired = new THREE.Color("#C4BCAE");
+    const colEvidence = new THREE.Color("#2743D6");
+    const colPrereq = new THREE.Color("#DDD7CA");
+    const colTask = new THREE.Color("#4A4942");
+
+    for (const e of edges) {
+      if (!e.sourceNode || !e.targetNode) continue;
+      coords.push(
+        e.sourceNode.x, e.sourceNode.y, e.sourceNode.z,
+        e.targetNode.x, e.targetNode.y, e.targetNode.z,
+      );
+      const c =
+        e.type === "evidences"
+          ? colEvidence
+          : e.type === "required"
+            ? colRequired
+            : e.type === "improves"
+              ? colTask
+              : colPrereq;
+      colors.push(c.r, c.g, c.b, c.r, c.g, c.b);
+    }
+
+    const g = new THREE.BufferGeometry();
+    g.setAttribute("position", new THREE.Float32BufferAttribute(coords, 3));
+    g.setAttribute("color", new THREE.Float32BufferAttribute(colors, 3));
+    return g;
+  }, [edges]);
+
+  const material = useMemo(
+    () =>
+      new THREE.LineBasicMaterial({
+        vertexColors: true,
+        transparent: true,
+        opacity: 0.55,
+      }),
+    [],
+  );
+
+  useEffect(() => {
+    return () => {
+      geometry.dispose();
+      material.dispose();
+    };
+  }, [geometry, material]);
+
+  return <lineSegments geometry={geometry} material={material} />;
+};
 
 interface ConstellationSceneProps {
   nodes: Node3D[];
@@ -35,33 +86,25 @@ export const ConstellationScene: React.FC<ConstellationSceneProps> = ({
   onLowFpsTrigger,
   onFirstFrameReady,
 }) => {
-  const [cameraDistance, setCameraDistance] = React.useState(36);
+  const [cameraDistance, setCameraDistance] = useState(36);
 
   return (
     <Canvas
-      camera={{ position: [0, 0, 36], fov: 50, near: 0.1, far: 200 }}
-      gl={{
-        antialias: true,
-        powerPreference: "high-performance",
-        alpha: true,
-      }}
-      onCreated={({ gl }) => {
-        onFirstFrameReady?.();
-      }}
-      className="w-full h-full cursor-grab active:cursor-grabbing"
+      camera={{ position: [0, 0, 36], fov: 48, near: 0.1, far: 200 }}
+      gl={{ antialias: true, powerPreference: "high-performance" }}
+      onCreated={() => onFirstFrameReady?.()}
+      className="h-full w-full cursor-grab active:cursor-grabbing"
     >
-      {/* Abyssal Deep Fog (#04060b Void Black) */}
-      <color attach="background" args={["#04060b"]} />
-      <fogExp2 attach="fog" args={["#04060b", 0.022]} />
+      {/* Warm paper daylight backdrop */}
+      <color attach="background" args={["#F7F4EE"]} />
+      <fogExp2 attach="fog" args={["#F7F4EE", 0.015]} />
 
-      {/* Atmospheric Space Lighting */}
-      <ambientLight intensity={0.5} />
-      <directionalLight position={[15, 20, 10]} intensity={1.2} color="#ffffff" />
-      <pointLight position={[0, 0, 0]} intensity={2.0} color="#22e6c9" distance={45} />
-      <pointLight position={[-15, -10, -5]} intensity={1.5} color="#8b5cf6" distance={35} />
+      <ambientLight intensity={0.95} />
+      <directionalLight position={[14, 18, 12]} intensity={0.85} color="#FFFDF9" />
+      <directionalLight position={[-12, -10, -8]} intensity={0.35} color="#E9EEFC" />
 
       <Suspense fallback={null}>
-        {/* Instanced Sphere Mesh with Uncertainty Halo */}
+        <AtlasEdges edges={edges} />
         <InstancedConstellation
           nodes={nodes}
           timeMorph={timeMorph}
@@ -71,42 +114,18 @@ export const ConstellationScene: React.FC<ConstellationSceneProps> = ({
           onSelect={onSelect}
           reducedMotion={reducedMotion}
         />
-
-        {/* Structural Edge Links & Bioluminescent Particles */}
-        <FlowingEdgeParticles edges={edges} reducedMotion={reducedMotion} />
-
-        {/* Dynamic Label LOD */}
         <ConstellationLabels
           nodes={nodes}
           hoveredId={hoveredId}
           selectedId={selectedNode?.id ?? null}
           cameraDistance={cameraDistance}
         />
-
-        {/* Camera Fly Controller with Idle Auto-Orbit */}
         <CameraFlyController
           selectedNode={selectedNode}
           reducedMotion={reducedMotion}
           onDistanceChange={setCameraDistance}
         />
-
-        {/* Real-time FPS Performance Safeguard */}
-        <PerformanceMonitor
-          onFpsUpdate={onFpsUpdate}
-          onLowFpsTrigger={onLowFpsTrigger}
-        />
-
-        {/* Subtle Postprocessing Bloom */}
-        {!reducedMotion && (
-          <EffectComposer multisampling={0}>
-            <Bloom
-              luminanceThreshold={0.55}
-              luminanceSmoothing={0.3}
-              intensity={0.65}
-              kernelSize={3}
-            />
-          </EffectComposer>
-        )}
+        <PerformanceMonitor onFpsUpdate={onFpsUpdate} onLowFpsTrigger={onLowFpsTrigger} />
       </Suspense>
     </Canvas>
   );
