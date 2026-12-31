@@ -40,6 +40,15 @@ def complete_task(task_id: str) -> dict:
     return {"task": {**dict(t), "done": 1}, "new_level": round(new, 3), "already_done": False}
 
 
+def delete_task(task_id: str) -> None:
+    with db() as conn:
+        cur = conn.execute("SELECT title FROM tasks WHERE id=?", (task_id,)).fetchone()
+        if not cur:
+            raise KeyError(task_id)
+        conn.execute("DELETE FROM tasks WHERE id=?", (task_id,))
+    log("task_deleted", {"id": task_id, "title": cur["title"]})
+
+
 def timeline(limit: int = 30) -> list[dict]:
     with db() as conn:
         return [dict(r) for r in conn.execute("SELECT * FROM events ORDER BY id DESC LIMIT ?", (limit,))]
