@@ -1,146 +1,384 @@
-import { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import { useLocation } from "react-router-dom";
-import { api } from "../lib/api";
+import { AlertTriangle, Check, ChevronDown, ChevronUp } from "lucide-react";
+import { api, type Json } from "../lib/api";
 import { useStore } from "../lib/store";
-import { Bar, Card, ErrorNote, Spinner, pct } from "../components/ui";
+import { cn, fmtHours, pct, pct1 } from "../lib/utils";
+import {
+  Badge,
+  Button,
+  ErrorBanner,
+  FolioSheet,
+  KpiLedger,
+  LoadingState,
+  PlanRangeBar,
+  RunningHead,
+  SectionHeading,
+} from "../components/atlas";
+
+const HORIZONS = [7, 30, 45, 90];
 
 export default function SimulationLab() {
   const { target, refresh } = useStore();
   const loc = useLocation();
-  const [days, setDays] = useState<number>((loc.state as any)?.command?.data?.days ?? 30);
+  const initialDays = (loc.state as { command?: { data?: { days?: number } } } | null)?.command?.data?.days ?? 30;
+
+  const [days, setDays] = useState<number>(HORIZONS.includes(initialDays) ? initialDays : 30);
   const [hpd, setHpd] = useState(3);
-  const [sim, setSim] = useState<any>(null);
-  const [open, setOpen] = useState<string | null>(null);
-  const [err, setErr] = useState(""); const [busy, setBusy] = useState(false); const [msg, setMsg] = useState("");
+  const [sim, setSim] = useState<Json | null>(null);
+  const [openId, setOpenId] = useState<string | null>(null);
+  const [err, setErr] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [adoptingId, setAdoptingId] = useState<string | null>(null);
+  const [notice, setNotice] = useState("");
 
-  const run = () => { setBusy(true); setErr(""); api.simulate({ target, days, hours_per_day: hpd }).then((s) => { setSim(s); setOpen(s.recommended); }).catch((e) => setErr(e.message)).finally(() => setBusy(false)); };
-  useEffect(run, [target, days]); // eslint-disable-line
+  const run = useCallback(
+    (nextDays = days, nextHpd = hpd) => {
+      setBusy(true);
+      setErr("");
+      api
+        .simulate({ target, days: nextDays, hours_per_day: nextHpd })
+        .then((s) => {
+          setSim(s);
+          setOpenId((prev) => prev ?? s.recommended);
+        })
+        .catch((e: Error) => setErr(e.message))
+        .finally(() => setBusy(false));
+    },
+    [target, days, hpd],
+  );
 
-  const adopt = async (p: any) => {
-    const top = Object.entries(p.hours as Record<string, number>).sort((a, b) => b[1] - a[1]).slice(0, 4);
-    for (const [skill, h] of top) await api.addTask(`${p.name}: ${skill} block`, skill, Math.max(1, Math.round(h / 4)));
-    setMsg(`Added ${top.length} tasks from “${p.name}”. Complete them on the Command Center to update your skill map.`); refresh();
+  useEffect(() => {
+    run(days, hpd);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [target, days]);
+
+  const adopt = async (plan: Json) => {
+    setAdoptingId(plan.id);
+    setErr("");
+    setNotice("");
+    try {
+      const top = Object.entries(plan.hours as Record<string, number>)
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, 4);
+      for (const [skill, h] of top) {
+        await api.addTask(`${plan.name}: ${skill}`, skill, Math.max(1, Math.round(h / 4)));
+      }
+      setNotice(
+        `Added ${top.length} tasks from “${plan.name}”. Complete them on the Command Center to update your skill map.`,
+      );
+      refresh();
+    } catch (e: unknown) {
+      setErr(e instanceof Error ? e.message : "Could not adopt plan.");
+    } finally {
+      setAdoptingId(null);
+    }
   };
 
   return (
-    <div className="space-y-5">
-      <header><p className="label">What-if simulator</p><h1 className="text-3xl font-semibold">Simulation Lab</h1></header>
-      <Card>
-        <div className="flex flex-wrap items-end gap-6">
-          <div><p className="label mb-1">Horizon</p><div className="flex gap-2">{[7, 30, 45, 90].map((d) => <button key={d} className={d === days ? "btn" : "btn-ghost"} onClick={() => setDays(d)}>{d} days</button>)}</div></div>
-          <div className="min-w-48"><p className="label mb-1">Hours / day · {hpd}</p><input type="range" min={1} max={8} step={0.5} value={hpd} onChange={(e) => setHpd(+e.target.value)} onMouseUp={run} onTouchEnd={run} className="w-full accent-[#22e6c9]" /></div>
-          <button className="btn" onClick={run} disabled={busy}>Re-run simulation</button>
+    <div className="space-y-6">
+      <RunningHead
+        left="Plate 03 · Simulation Lab"
+        right={sim ? `Target: ${sim.target_name}` : "Deterministic Monte-Carlo"}
+      />
+
+      <header className="space-y-1.5">
+        <h1 className="font-serif text-[clamp(1.75rem,2.6vw,2.35rem)] font-medium leading-tight tracking-[-0.02em] text-ink">
+          Simulation Lab
+        </h1>
+        <p className="max-w-[66ch] text-[14.5px] text-ink-secondary">
+          Compare alternative study allocations over a fixed horizon. Point estimates come from an explicit diminishing-returns formula; shaded bands show the 10th–90th percentile over 300 seeded learning-rate runs.
+        </p>
+      </header>
+
+      {/* Controls Strip */}
+      <FolioSheet className="p-4 sm:p-5">
+        <div className="flex flex-wrap items-end justify-between gap-6">
+          <div className="space-y-1.5">
+            <span className="atlas-eyebrow block">Horizon</span>
+            <div className="flex flex-wrap gap-1.5" role="group" aria-label="Study horizon in days">
+              {HORIZONS.map((d) => (
+                <Button
+                  key={d}
+                  size="sm"
+                  variant={d === days ? "primary" : "outline"}
+                  aria-pressed={d === days}
+                  onClick={() => setDays(d)}
+                >
+                  {d} days
+                </Button>
+              ))}
+            </div>
+          </div>
+
+          <div className="min-w-[200px] flex-1 max-w-xs space-y-1.5">
+            <div className="flex items-center justify-between font-mono text-[11px]">
+              <label htmlFor="hpd-slider" className="atlas-eyebrow">
+                Hours / day
+              </label>
+              <span className="font-semibold text-ink tabular-nums">{hpd} h</span>
+            </div>
+            <input
+              id="hpd-slider"
+              type="range"
+              min={1}
+              max={8}
+              step={0.5}
+              value={hpd}
+              onChange={(e) => setHpd(Number(e.target.value))}
+              onMouseUp={() => run(days, hpd)}
+              onTouchEnd={() => run(days, hpd)}
+              onKeyUp={() => run(days, hpd)}
+              className="atlas-range w-full"
+            />
+            <div className="flex justify-between font-mono text-[10px] text-ink-muted">
+              <span>1h</span>
+              <span>4h</span>
+              <span>8h (heavy)</span>
+            </div>
+          </div>
+
+          <Button variant="primary" loading={busy} onClick={() => run(days, hpd)}>
+            Re-run simulation
+          </Button>
         </div>
-      </Card>
-      {err && <ErrorNote msg={err} />}
-      {msg && <p className="rounded-xl border border-neon/40 bg-neon/10 p-3 text-sm text-neon">{msg}</p>}
-      {sim?.disclaimer && (
-        <div className="rounded-xl border border-amber/30 bg-amber/10 p-3 text-xs text-amber-300">
-          <strong>Notice:</strong> {sim.disclaimer}
+      </FolioSheet>
+
+      {err && <ErrorBanner message={err} onRetry={() => run(days, hpd)} onDismiss={() => setErr("")} />}
+
+      {notice && (
+        <div
+          role="status"
+          className="flex items-center justify-between gap-3 rounded-sm border border-cobalt-rule bg-cobalt-soft px-4 py-2.5 text-[13px] text-ink"
+        >
+          <span className="flex items-center gap-2">
+            <Check size={15} className="text-cobalt shrink-0" aria-hidden="true" />
+            {notice}
+          </span>
+          <Button size="xs" variant="ghost" onClick={() => setNotice("")}>
+            Dismiss
+          </Button>
         </div>
       )}
-      {busy && !sim ? <Spinner label="Simulating plans…" /> : sim && (
+
+      {busy && !sim && <LoadingState label="Computing deterministic plan comparisons…" />}
+
+      {sim && (
         <>
-          <Card title="Verdict">
-            <p className="text-lg">
-              Estimated skill coverage now: <span className="font-semibold text-white">{pct(sim.coverage_now)}</span> · productive hours in window: <span className="font-semibold text-white">{sim.total_productive_hours}</span>
+          {/* Non-predictive notice */}
+          <div className="flex items-start gap-2.5 rounded-sm border border-gap-rule bg-gap-soft/60 px-4 py-2.5 text-xs text-ink">
+            <AlertTriangle size={14} className="mt-0.5 shrink-0 text-gap" aria-hidden="true" />
+            <p>
+              <strong className="text-gap">Scope notice:</strong> {sim.disclaimer}
             </p>
-            <p className="mt-1 text-slate-300">{sim.tradeoff}</p>
-            <div className="mt-3 flex flex-wrap gap-2 text-xs">
-              <span className="rounded bg-white/10 px-2 py-0.5 text-slate-300">Coverage: <b>Calculated</b></span>
-              <span className="rounded bg-white/10 px-2 py-0.5 text-slate-300">P10/P90 Range: <b>Estimated</b></span>
-              <span className="rounded bg-emerald-500/20 text-emerald-300 px-2 py-0.5">100% Traceable</span>
+          </div>
+
+          {/* Summary KPI ledger */}
+          <FolioSheet className="overflow-hidden">
+            <div className="px-5 py-4 flex flex-wrap items-baseline justify-between gap-2">
+              <p className="text-[14px] leading-relaxed text-ink">{sim.tradeoff}</p>
+              <div className="flex gap-1.5">
+                <Badge variant="calculated">Coverage: Calculated</Badge>
+                <Badge variant="estimated">P10–P90: Estimated</Badge>
+              </div>
             </div>
-          </Card>
-          <div className="grid gap-4 lg:grid-cols-2">
-            {sim.plans.map((p: any) => (
-              <Card key={p.id} className={p.id === sim.recommended ? "!border-neon/60" : ""}>
-                <div className="flex items-start justify-between">
-                  <div>
-                    <h3 className="text-lg font-semibold">
-                      {p.name}
-                      {p.id === sim.recommended && <span className="ml-2 rounded-full bg-neon/20 px-2 py-0.5 text-xs text-neon">recommended</span>}
-                    </h3>
-                    <p className="text-sm text-slate-400">{p.description}</p>
-                  </div>
-                  <div className="text-right">
-                    <p className="text-2xl font-semibold text-neon">{pct(p.coverage_after)}</p>
-                    <span className="text-[10px] uppercase tracking-wider text-slate-400">calculated</span>
-                  </div>
+            <KpiLedger
+              items={[
+                { label: "Coverage now", value: pct1(sim.coverage_now), sub: "estimated from own docs" },
+                { label: "Horizon", value: `${sim.horizon_days}d`, sub: `${sim.hours_per_day} h/day planned` },
+                { label: "Productive hours", value: `${sim.total_productive_hours}h`, sub: "includes 80% efficiency" },
+                { label: "Plans compared", value: sim.plans.length, sub: "seed 7 · 300 MC runs" },
+              ]}
+            />
+          </FolioSheet>
+
+          {/* Plan comparison ledger */}
+          <section className="space-y-3" aria-label="Simulated plan comparison">
+            <SectionHeading
+              title="Compared allocations"
+              meta={
+                <div className="flex flex-wrap gap-3 text-[11px] font-mono text-ink-muted">
+                  <span className="inline-flex items-center gap-1.5">
+                    <i className="inline-block h-2.5 w-1 bg-cobalt" /> Point calc.
+                  </span>
+                  <span className="inline-flex items-center gap-1.5">
+                    <i className="inline-block h-2.5 w-4 border border-dashed border-cobalt atlas-hatch" /> p10–p90 est.
+                  </span>
+                  <span className="inline-flex items-center gap-1.5">
+                    <i className="inline-block h-2.5 w-[1.5px] bg-ink" /> Now ({pct(sim.coverage_now)})
+                  </span>
                 </div>
-                <div className="mt-3">
-                  <Bar value={p.coverage_after} low={p.coverage_p10} high={p.coverage_p90} />
-                  <p className="mt-1 text-xs text-slate-400">
-                    Calculated {pct(p.coverage_after)} · estimated range {pct(p.coverage_p10)}–{pct(p.coverage_p90)} · gain +{(p.gain * 100).toFixed(0)} pts
-                  </p>
-                </div>
-                <div className="mt-3 flex flex-wrap gap-1.5">
-                  {Object.entries(p.hours as Record<string, number>).slice(0, 6).map(([s, h]) => (
-                    <span key={s} className="rounded-full border border-white/10 px-2 py-0.5 text-xs">
-                      {s} · {h}h
-                    </span>
-                  ))}
-                </div>
-                {[...p.risks, ...p.dependency_warnings].length > 0 && (
-                  <ul className="mt-3 list-disc pl-5 text-xs text-amber">
-                    {[...p.risks, ...p.dependency_warnings].map((r: string) => <li key={r}>{r}</li>)}
-                  </ul>
-                )}
-                <div className="mt-3 flex gap-2">
-                  <button className="btn-ghost" onClick={() => setOpen(open === p.id ? null : p.id)}>
-                    {open === p.id ? "Hide" : "Show"} weekly timeline & formulas
-                  </button>
-                  <button className="btn" onClick={() => adopt(p)}>Adopt plan</button>
-                </div>
-                {open === p.id && (
-                  <div className="mt-3 space-y-3 rounded-lg border border-white/10 bg-black/40 p-3 text-xs">
-                    <div>
-                      <p className="font-semibold text-slate-300 mb-1">Weekly Allocation (Calculated)</p>
-                      <table className="w-full">
-                        <tbody>
-                          {p.timeline.map((w: any) => (
-                            <tr key={w.week} className="border-t border-white/5">
-                              <td className="py-1 pr-3 text-slate-400">Week {w.week}</td>
-                              <td>{Object.entries(w.hours as Record<string, number>).slice(0, 4).map(([s, h]) => `${s} ${h}h`).join(" · ")}</td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    </div>
-                    {p.metrics && (
-                      <div className="border-t border-white/10 pt-2">
-                        <p className="font-semibold text-slate-300 mb-1">Traceability Breakdown</p>
-                        <ul className="space-y-1 text-slate-400">
-                          {Object.entries(p.metrics).map(([k, m]: [string, any]) => (
-                            <li key={k}>
-                              <span className="text-white font-mono">{k}</span>: <span className="text-neon">[{m.label}]</span> {m.source}
+              }
+            />
+
+            <div className="space-y-3">
+              {sim.plans.map((p: Json) => {
+                const isRec = p.id === sim.recommended;
+                const isOpen = openId === p.id;
+                const warnings = [...(p.risks ?? []), ...(p.dependency_warnings ?? [])];
+
+                return (
+                  <FolioSheet
+                    key={p.id}
+                    className={cn(
+                      "overflow-hidden transition-colors",
+                      isRec && "border-cobalt",
+                    )}
+                  >
+                    <div className="p-5 space-y-4">
+                      <div className="flex flex-wrap items-start justify-between gap-4">
+                        <div className="min-w-0 flex-1 space-y-1">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <h3 className="font-serif text-xl font-medium text-ink">{p.name}</h3>
+                            {isRec && <Badge variant="calculated">Top score</Badge>}
+                          </div>
+                          <p className="text-[13.5px] text-ink-secondary">{p.description}</p>
+                        </div>
+
+                        <div className="text-left sm:text-right shrink-0">
+                          <div className="font-mono text-2xl font-medium leading-none text-cobalt tabular-nums">
+                            {pct1(p.coverage_after)}
+                          </div>
+                          <div className="mt-1 font-mono text-[10.5px] text-ink-muted tabular-nums">
+                            +{Math.round(p.gain * 100)} pts · p10–p90 {pct(p.coverage_p10)}–{pct(p.coverage_p90)}
+                          </div>
+                        </div>
+                      </div>
+
+                      <PlanRangeBar
+                        before={p.coverage_before}
+                        after={p.coverage_after}
+                        p10={p.coverage_p10}
+                        p90={p.coverage_p90}
+                        recommended={isRec}
+                      />
+
+                      <div className="flex flex-wrap gap-1.5">
+                        {Object.entries(p.hours as Record<string, number>).slice(0, 6).map(([skill, h]) => (
+                          <span
+                            key={skill}
+                            className="rounded-xs border border-rule-strong bg-paper px-2 py-0.5 font-mono text-[11px] text-ink-secondary tabular-nums"
+                          >
+                            {skill} · {fmtHours(h)}
+                          </span>
+                        ))}
+                      </div>
+
+                      {warnings.length > 0 && (
+                        <ul className="space-y-1 rounded-sm border border-gap-rule bg-gap-soft/60 px-3.5 py-2.5 text-xs text-ink">
+                          {warnings.map((w: string) => (
+                            <li key={w} className="flex items-start gap-2">
+                              <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-gap" aria-hidden="true" />
+                              <span>{w}</span>
                             </li>
                           ))}
                         </ul>
+                      )}
+
+                      <div className="flex flex-wrap items-center gap-2 pt-1">
+                        <Button
+                          size="sm"
+                          variant="primary"
+                          loading={adoptingId === p.id}
+                          onClick={() => adopt(p)}
+                        >
+                          Adopt plan
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => setOpenId(isOpen ? null : p.id)}
+                          aria-expanded={isOpen}
+                        >
+                          {isOpen ? (
+                            <>
+                              Hide breakdown <ChevronUp size={14} />
+                            </>
+                          ) : (
+                            <>
+                              Weekly schedule &amp; formulas <ChevronDown size={14} />
+                            </>
+                          )}
+                        </Button>
+                      </div>
+                    </div>
+
+                    {isOpen && (
+                      <div className="border-t border-rule bg-paper px-5 py-4 space-y-4 text-xs">
+                        <div>
+                          <p className="atlas-eyebrow mb-2">Weekly allocation (calculated)</p>
+                          <div className="overflow-x-auto">
+                            <table className="w-full border-collapse">
+                              <tbody>
+                                {p.timeline.map((w: Json) => (
+                                  <tr key={w.week} className="border-b border-rule last:border-b-0">
+                                    <td className="py-1.5 pr-4 font-mono text-ink-muted whitespace-nowrap">
+                                      Week {w.week}
+                                    </td>
+                                    <td className="py-1.5 font-mono text-ink">
+                                      {Object.entries(w.hours as Record<string, number>)
+                                        .slice(0, 5)
+                                        .map(([s, h]) => `${s} ${fmtHours(h)}`)
+                                        .join(" · ")}
+                                    </td>
+                                  </tr>
+                                ))}
+                              </tbody>
+                            </table>
+                          </div>
+                        </div>
+
+                        {p.metrics && (
+                          <div className="border-t border-rule pt-3 space-y-1.5">
+                            <p className="atlas-eyebrow">Metric traceability</p>
+                            <ul className="space-y-1 text-ink-secondary">
+                              {Object.entries(p.metrics as Record<string, Json>).map(([k, m]) => (
+                                <li key={k} className="flex flex-wrap items-center gap-2">
+                                  <code className="font-mono text-[11px] font-medium text-ink">{k}</code>
+                                  <Badge variant={m.label === "calculated" ? "calculated" : "estimated"}>
+                                    {m.label}
+                                  </Badge>
+                                  <span>{m.source}</span>
+                                </li>
+                              ))}
+                            </ul>
+                          </div>
+                        )}
                       </div>
                     )}
-                  </div>
-                )}
-              </Card>
-            ))}
+                  </FolioSheet>
+                );
+              })}
+            </div>
+          </section>
+
+          {/* Formulas & Explicit Assumptions */}
+          <div className="grid gap-6 xl:grid-cols-2">
+            {sim.formulas && (
+              <section className="space-y-3">
+                <SectionHeading title="Formulas" meta={<Badge variant="calculated">Deterministic</Badge>} />
+                <FolioSheet className="divide-y divide-rule">
+                  {Object.entries(sim.formulas as Record<string, string>).map(([k, formula]) => (
+                    <div key={k} className="px-4 py-3 space-y-1">
+                      <p className="atlas-eyebrow">{k.replace(/_/g, " ")}</p>
+                      <code className="block font-mono text-xs text-ink break-words">{formula}</code>
+                    </div>
+                  ))}
+                </FolioSheet>
+              </section>
+            )}
+
+            <section className="space-y-3">
+              <SectionHeading title="Explicit assumptions" meta={<Badge variant="estimated">Model limits</Badge>} />
+              <FolioSheet inset className="p-5">
+                <ul className="space-y-2 text-[13px] leading-relaxed text-ink-secondary list-disc pl-4">
+                  {sim.assumptions.map((a: string) => (
+                    <li key={a}>{a}</li>
+                  ))}
+                </ul>
+              </FolioSheet>
+            </section>
           </div>
-          {sim.formulas && (
-            <Card title="Mathematical Formulas (Traceable)">
-              <div className="grid gap-2 text-xs font-mono text-slate-300 sm:grid-cols-2">
-                {Object.entries(sim.formulas).map(([k, formula]: [string, any]) => (
-                  <div key={k} className="rounded border border-white/5 bg-white/[0.02] p-2">
-                    <p className="text-neon/80 uppercase tracking-wider">{k.replace("_", " ")}</p>
-                    <p className="mt-1 text-slate-200">{formula}</p>
-                  </div>
-                ))}
-              </div>
-            </Card>
-          )}
-          <Card title="Assumptions (shown explicitly)">
-            <ul className="list-disc space-y-1 pl-5 text-sm text-slate-300">
-              {sim.assumptions.map((a: string) => <li key={a}>{a}</li>)}
-            </ul>
-          </Card>
         </>
       )}
     </div>

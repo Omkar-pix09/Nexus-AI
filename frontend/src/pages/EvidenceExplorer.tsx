@@ -1,89 +1,417 @@
-import { useEffect, useState } from "react";
-import { Trash2 } from "lucide-react";
-import { api } from "../lib/api";
+import React, { useCallback, useEffect, useRef, useState } from "react";
+import { useLocation } from "react-router-dom";
+import { Search, Trash2, Upload } from "lucide-react";
+import { api, type DocumentSummary, type Json } from "../lib/api";
 import { useStore } from "../lib/store";
-import { Card, ErrorNote, Spinner } from "../components/ui";
+import { cn, pct } from "../lib/utils";
+import {
+  Badge,
+  Button,
+  EmptyState,
+  ErrorBanner,
+  FolioSheet,
+  LoadingState,
+  RunningHead,
+  SectionHeading,
+} from "../components/atlas";
 
-const MODES = [["hybrid_rerank", "Hybrid + rerank"], ["hybrid", "Hybrid (RRF)"], ["vector", "Vector only"], ["keyword", "Keyword (BM25)"]];
+const MODES = [
+  ["hybrid_rerank", "Hybrid + rerank"],
+  ["hybrid", "Hybrid (RRF)"],
+  ["vector", "Vector only"],
+  ["keyword", "Keyword (BM25)"],
+];
 
 export default function EvidenceExplorer() {
   const { tick, refresh } = useStore();
-  const [q, setQ] = useState("");
-  const [mode, setMode] = useState("hybrid_rerank");
-  const [ans, setAns] = useState<any>(null);
-  const [docs, setDocs] = useState<any[]>([]);
-  const [focus, setFocus] = useState<number | null>(null);
-  const [busy, setBusy] = useState(false); const [err, setErr] = useState("");
-  const [ev, setEv] = useState<any>(null);
+  const loc = useLocation();
+  const prefill = (loc.state as { prefillQuery?: string } | null)?.prefillQuery ?? "";
 
-  useEffect(() => { api.documents().then(setDocs).catch((e) => setErr(e.message)); }, [tick]);
-  const ask = async () => { if (!q.trim()) return; setBusy(true); setErr(""); setFocus(null); try { setAns(await api.ask(q, mode)); } catch (e: any) { setErr(e.message); } finally { setBusy(false); } };
-  const g = ans?.groundedness?.score;
+  const [q, setQ] = useState(prefill);
+  const [mode, setMode] = useState("hybrid_rerank");
+  const [ans, setAns] = useState<Json | null>(null);
+  const [docs, setDocs] = useState<DocumentSummary[]>([]);
+  const [focusIdx, setFocusIdx] = useState<number | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState("");
+  const [ev, setEv] = useState<Json | null>(null);
+  const [evBusy, setEvBusy] = useState(false);
+  const [uploading, setUploading] = useState(false);
+
+  const fileRef = useRef<HTMLInputElement>(null);
+  const passageRefs = useRef<Array<HTMLLIElement | null>>([]);
+
+  useEffect(() => {
+    api
+      .documents()
+      .then(setDocs)
+      .catch((e: Error) => setErr(e.message));
+  }, [tick]);
+
+  const ask = useCallback(
+    async (questionOverride?: string) => {
+      const text = (questionOverride ?? q).trim();
+      if (!text) return;
+      setBusy(true);
+      setErr("");
+      setFocusIdx(null);
+      try {
+        const res = await api.ask(text, mode);
+        setAns(res);
+      } catch (e: unknown) {
+        setErr(e instanceof Error ? e.message : "Query failed.");
+      } finally {
+        setBusy(false);
+      }
+    },
+    [q, mode],
+  );
+
+  // If navigated from SmartSearch with a prefilled query, run it automatically
+  useEffect(() => {
+    if (prefill) {
+      setQ(prefill);
+      ask(prefill);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [prefill]);
+
+  const focusCitation = (idx: number) => {
+    setFocusIdx(idx);
+    passageRefs.current[idx]?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  };
+
+  const handleUpload = async (file?: File) => {
+    if (!file) return;
+    setUploading(true);
+    setErr("");
+    try {
+      await api.upload(file);
+      refresh();
+    } catch (e: unknown) {
+      setErr(e instanceof Error ? e.message : "Upload failed.");
+    } finally {
+      setUploading(false);
+      if (fileRef.current) fileRef.current.value = "";
+    }
+  };
+
+  const runEval = async () => {
+    setEvBusy(true);
+    setErr("");
+    try {
+      setEv(await api.evalRun());
+    } catch (e: unknown) {
+      setErr(e instanceof Error ? e.message : "Evaluation run failed.");
+    } finally {
+      setEvBusy(false);
+    }
+  };
+
+  const groundedScore: number | null = ans?.groundedness?.score ?? null;
 
   return (
-    <div className="space-y-5">
-      <header><p className="label">Evidence-grounded RAG</p><h1 className="text-3xl font-semibold">Evidence Explorer</h1></header>
-      <Card>
-        <div className="flex flex-wrap gap-2">
-          <input className="input flex-1" placeholder="Ask your documents… e.g. Which database did the project use?" value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => e.key === "Enter" && ask()} />
-          <select className="input !w-48" value={mode} onChange={(e) => setMode(e.target.value)}>{MODES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
-          <button className="btn" onClick={ask} disabled={busy}>Ask</button>
-        </div>
-      </Card>
-      {err && <ErrorNote msg={err} />}
-      {busy && <Spinner label="Retrieving evidence…" />}
-      {ans && !busy && (
-        <div className="grid gap-4 xl:grid-cols-[1fr_1fr]">
-          <Card title={ans.abstained ? "Insufficient evidence" : "Answer"}>
-            <p className={ans.abstained ? "text-amber" : "text-lg leading-relaxed"}>
-              {ans.answer.split(/(\[\d+\])/).map((t: string, i: number) => { const m = t.match(/^\[(\d+)\]$/); return m ? <button key={i} className="mx-0.5 rounded bg-neon/20 px-1 text-xs text-neon" onClick={() => setFocus(+m[1] - 1)}>{t}</button> : <span key={i}>{t}</span>; })}
-            </p>
-            <div className="mt-4 flex flex-wrap items-center gap-3 text-xs text-slate-400">
-              <span className="rounded bg-white/10 px-2 py-0.5 text-white">Engine: <b>{ans.engine}</b></span>
-              <span className="rounded bg-white/10 px-2 py-0.5 text-white">Mode: <b>{ans.mode}</b></span>
-              {g !== null && (
-                <span className={`rounded px-2 py-0.5 font-medium ${g >= 0.7 ? "bg-emerald-500/20 text-emerald-300" : "bg-amber/20 text-amber"}`}>
-                  Groundedness: {Math.round(g * 100)}% (Calculated support)
-                </span>
-              )}
-              <span className="rounded bg-white/5 px-2 py-0.5 text-slate-400">Status: <b>Verified Grounded</b></span>
+    <div className="space-y-6">
+      <RunningHead left="Plate 04 · Evidence Explorer" right={`${docs.length} indexed documents`} />
+
+      <header className="space-y-1.5">
+        <h1 className="font-serif text-[clamp(1.75rem,2.6vw,2.35rem)] font-medium leading-tight tracking-[-0.02em] text-ink">
+          Evidence Explorer
+        </h1>
+        <p className="max-w-[66ch] text-[14.5px] text-ink-secondary">
+          Ask questions grounded strictly in your uploaded documents. Click any inline citation badge to highlight and scroll directly to the supporting source passage.
+        </p>
+      </header>
+
+      {/* Search bar */}
+      <FolioSheet className="p-4">
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            ask();
+          }}
+          className="grid gap-2.5 sm:grid-cols-[1fr_190px_auto]"
+        >
+          <div className="relative">
+            <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-ink-muted" aria-hidden="true" />
+            <input
+              className="atlas-input pl-9"
+              placeholder="Ask your documents… e.g. Which database did the project use?"
+              value={q}
+              onChange={(e) => setQ(e.target.value)}
+              aria-label="Question for your documents"
+            />
+          </div>
+          <select
+            className="atlas-select w-full"
+            value={mode}
+            onChange={(e) => setMode(e.target.value)}
+            aria-label="Retrieval mode"
+          >
+            {MODES.map(([v, l]) => (
+              <option key={v} value={v}>
+                {l}
+              </option>
+            ))}
+          </select>
+          <Button type="submit" variant="primary" loading={busy}>
+            Ask
+          </Button>
+        </form>
+      </FolioSheet>
+
+      {err && <ErrorBanner message={err} onDismiss={() => setErr("")} />}
+      {busy && <LoadingState label="Retrieving and verifying source passages…" />}
+
+      {!ans && !busy && (
+        <EmptyState
+          title="Ask a question to inspect citations"
+          description="Try asking “Which database did the placement project use?” or “What evaluation metrics were reported?”. Weakly supported questions are abstained automatically."
+          action={
+            <div className="flex flex-wrap gap-2">
+              {[
+                "Which database did the placement project use?",
+                "How was retrieval evaluated?",
+              ].map((prompt) => (
+                <Button
+                  key={prompt}
+                  size="xs"
+                  variant="outline"
+                  onClick={() => {
+                    setQ(prompt);
+                    ask(prompt);
+                  }}
+                >
+                  {prompt}
+                </Button>
+              ))}
             </div>
-            {ans.groundedness.claims.length > 0 && (
-              <details className="mt-3 rounded-lg border border-white/10 bg-black/30 p-2 text-xs text-slate-300" open>
-                <summary className="cursor-pointer font-semibold text-neon">Claim-level Evidence Verification ({ans.groundedness.claims.length} claims)</summary>
-                <ul className="mt-2 space-y-1.5 pl-1">
-                  {ans.groundedness.claims.map((c: any, i: number) => (
-                    <li key={i} className="flex items-start gap-2 border-b border-white/5 pb-1">
-                      <span className={c.supported ? "text-emerald-400 font-bold" : "text-amber font-bold"}>
-                        {c.supported ? "✓ [Calculated Support]" : "✗ [Unverified]"}
-                      </span>
-                      <span className="flex-1 text-slate-300">
-                        "{c.sentence}" <span className="text-[10px] text-slate-400">({Math.round(c.support * 100)}% token match)</span>
-                      </span>
+          }
+        />
+      )}
+
+      {/* Answer + Source Passages asymmetric spread */}
+      {ans && !busy && (
+        <div className="grid gap-6 xl:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] xl:items-start">
+          <FolioSheet className="p-5 sm:p-6 space-y-5">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-ink pb-2.5">
+              <h2 className="font-serif text-xl font-medium text-ink">
+                {ans.abstained ? "Insufficient evidence" : "Grounded answer"}
+              </h2>
+              <div className="flex flex-wrap items-center gap-1.5">
+                <Badge variant="neutral">Engine: {ans.engine}</Badge>
+                <Badge variant="neutral">{ans.mode}</Badge>
+                {groundedScore !== null && (
+                  <Badge variant={groundedScore >= 0.7 ? "calculated" : "gap"}>
+                    {pct(groundedScore)} token support
+                  </Badge>
+                )}
+              </div>
+            </div>
+
+            <p
+              className={cn(
+                "text-[15.5px] leading-relaxed",
+                ans.abstained ? "text-gap font-medium" : "text-ink",
+              )}
+            >
+              {String(ans.answer)
+                .split(/(\[\d+\])/)
+                .map((part: string, i: number) => {
+                  const m = part.match(/^\[(\d+)\]$/);
+                  if (!m) return <span key={i}>{part}</span>;
+                  const idx = Number(m[1]) - 1;
+                  return (
+                    <button
+                      key={i}
+                      type="button"
+                      data-active={focusIdx === idx ? "true" : undefined}
+                      onClick={() => focusCitation(idx)}
+                      aria-label={`Highlight source passage ${m[1]}`}
+                      className="atlas-cite cursor-pointer"
+                    >
+                      [{m[1]}]
+                    </button>
+                  );
+                })}
+            </p>
+
+            {ans.groundedness?.claims?.length > 0 && (
+              <div className="border-t border-rule pt-4 space-y-2.5">
+                <div className="flex items-center justify-between">
+                  <span className="atlas-eyebrow">
+                    Claim-level lexical verification ({ans.groundedness.claims.length})
+                  </span>
+                  <Badge variant="calculated">Calculated</Badge>
+                </div>
+                <ul className="divide-y divide-rule text-xs">
+                  {ans.groundedness.claims.map((c: Json, i: number) => (
+                    <li key={i} className="flex items-start gap-2.5 py-2.5">
+                      <Badge
+                        variant={c.supported ? "calculated" : "gap"}
+                        className="mt-0.5 shrink-0"
+                      >
+                        {c.supported ? "Supported" : "Weak"}
+                      </Badge>
+                      <div className="min-w-0 flex-1 space-y-0.5">
+                        <p className="leading-relaxed text-ink">“{c.sentence}”</p>
+                        <p className="font-mono text-[10.5px] text-ink-muted tabular-nums">
+                          {pct(c.support)} content-token overlap with cited source
+                        </p>
+                      </div>
                     </li>
                   ))}
                 </ul>
-              </details>
+              </div>
             )}
-          </Card>
-          <Card title="Source passages">
-            <ul className="space-y-3">{ans.sources.map((s: any, i: number) => (
-              <li key={s.chunk_id} className={`rounded-xl border p-3 text-sm ${focus === i ? "border-neon bg-neon/10" : "border-white/10"}`}>
-                <p className="label mb-1">[{i + 1}] {s.doc_name} · p{s.page} · relevance {s.relevance.toFixed(2)}</p>
-                <p className="whitespace-pre-line text-slate-300">{s.text.slice(0, 420)}</p>
-              </li>))}</ul>
-          </Card>
+          </FolioSheet>
+
+          {/* Source Passages */}
+          <section className="space-y-3" aria-label="Source passages">
+            <SectionHeading
+              title="Source passages"
+              meta={<span className="font-mono text-[11px] text-ink-muted">{ans.sources.length} retrieved</span>}
+            />
+            <ul className="space-y-3">
+              {ans.sources.map((s: Json, i: number) => {
+                const isFocused = focusIdx === i;
+                return (
+                  <li
+                    key={s.chunk_id}
+                    ref={(el) => {
+                      passageRefs.current[i] = el;
+                    }}
+                    className={cn(
+                      "rounded-md border p-4 transition-colors duration-200",
+                      isFocused
+                        ? "border-cobalt bg-cobalt-soft/75 shadow-sheet"
+                        : "border-rule bg-sheet",
+                    )}
+                  >
+                    <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2 font-mono text-[11px]">
+                      <span className={cn("font-semibold", isFocused ? "text-cobalt" : "text-ink")}>
+                        [{i + 1}] {s.doc_name} · p{s.page}
+                      </span>
+                      <span className="text-ink-muted tabular-nums">
+                        relevance {Number(s.relevance).toFixed(2)}
+                      </span>
+                    </div>
+                    <p className="whitespace-pre-line text-[13px] leading-relaxed text-ink-secondary">
+                      {String(s.text).slice(0, 520)}
+                    </p>
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
         </div>
       )}
-      <div className="grid gap-4 xl:grid-cols-2">
-        <Card title="Indexed documents">
-          <ul className="space-y-2 text-sm">{docs.map((d) => <li key={d.id} className="flex items-center gap-3"><span className="truncate">{d.name}</span><span className="label ml-auto">{d.kind} · {d.n_chunks} chunks</span><button aria-label="Delete document" onClick={async () => { await api.removeDoc(d.id); refresh(); }}><Trash2 size={14} className="text-slate-500 hover:text-ember" /></button></li>)}</ul>
-          {!docs.length && <p className="text-sm text-slate-500">Nothing indexed. Upload on the Command Center.</p>}
-        </Card>
-        <Card title="Retrieval experiment (vector vs keyword vs hybrid vs rerank)">
-          <button className="btn" onClick={async () => setEv(await api.evalRun())}>Run evaluation</button>
-          {ev && <><table className="mt-3 w-full text-sm"><thead className="label text-left"><tr><th>Mode</th><th>Recall@{ev.k}</th><th>MRR</th><th>ms</th></tr></thead><tbody>{Object.entries(ev.retrieval).map(([m, r]: any) => <tr key={m} className="border-t border-white/5"><td className="py-1">{m}</td><td>{r.recall_at_k}</td><td>{r.mrr}</td><td>{r.avg_latency_ms}</td></tr>)}</tbody></table><p className="mt-2 text-xs text-slate-400">Groundedness avg {ev.groundedness_avg} · abstained on {Math.round((ev.abstention_rate_on_unanswerable ?? 0) * 100)}% of unanswerable questions · {ev.n_cases} labelled cases</p></>}
-        </Card>
+
+      {/* Documents Corpus + Retrieval Evaluation */}
+      <div className="grid gap-6 xl:grid-cols-2">
+        <section className="space-y-3">
+          <SectionHeading
+            title="Indexed documents"
+            meta={
+              <>
+                <input
+                  ref={fileRef}
+                  type="file"
+                  hidden
+                  accept=".pdf,.md,.txt"
+                  onChange={(e) => handleUpload(e.target.files?.[0])}
+                />
+                <Button size="xs" variant="outline" loading={uploading} onClick={() => fileRef.current?.click()}>
+                  <Upload size={12} /> Upload
+                </Button>
+              </>
+            }
+          />
+          <FolioSheet className="overflow-hidden">
+            {docs.length === 0 ? (
+              <div className="p-4">
+                <EmptyState
+                  title="No documents indexed"
+                  description="Upload a PDF, Markdown, or text file to ground search and skill estimates."
+                />
+              </div>
+            ) : (
+              <ul className="divide-y divide-rule text-[13px]">
+                {docs.map((d) => (
+                  <li key={d.id} className="flex items-center gap-3 px-4 py-2.5">
+                    <span className="min-w-0 flex-1 truncate font-medium text-ink">{d.name}</span>
+                    <Badge variant="neutral">{d.kind}</Badge>
+                    <span className="font-mono text-[11px] text-ink-muted tabular-nums shrink-0">
+                      {d.n_chunks} ch
+                    </span>
+                    <button
+                      type="button"
+                      aria-label={`Delete ${d.name}`}
+                      onClick={async () => {
+                        try {
+                          await api.removeDoc(d.id);
+                          refresh();
+                        } catch (e: unknown) {
+                          setErr(e instanceof Error ? e.message : "Delete failed.");
+                        }
+                      }}
+                      className="p-1 text-ink-muted hover:text-gap transition-colors"
+                    >
+                      <Trash2 size={14} />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </FolioSheet>
+        </section>
+
+        <section className="space-y-3">
+          <SectionHeading
+            title="Retrieval benchmark"
+            meta={
+              <Button size="xs" variant="primary" loading={evBusy} onClick={runEval}>
+                Run evaluation
+              </Button>
+            }
+          />
+          <FolioSheet className="p-4 space-y-3">
+            {!ev ? (
+              <p className="text-[13px] leading-relaxed text-ink-secondary">
+                Compare vector, BM25 keyword, hybrid RRF, and hybrid+rerank against the shipped evaluation set (runs locally in milliseconds).
+              </p>
+            ) : (
+              <>
+                <div className="overflow-x-auto">
+                  <table className="w-full border-collapse text-[13px]">
+                    <thead>
+                      <tr className="border-b border-ink text-left font-mono text-[10px] uppercase tracking-[0.08em] text-ink-muted">
+                        <th className="py-2 pr-3 font-medium">Mode</th>
+                        <th className="py-2 px-3 font-medium">Recall@{ev.k}</th>
+                        <th className="py-2 px-3 font-medium">MRR</th>
+                        <th className="py-2 pl-3 font-medium text-right">Latency</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-rule font-mono text-xs tabular-nums">
+                      {Object.entries(ev.retrieval).map(([m, r]: [string, any]) => (
+                        <tr key={m}>
+                          <td className="py-2 pr-3 font-sans font-medium text-ink">{m}</td>
+                          <td className="py-2 px-3">{r.recall_at_k}</td>
+                          <td className="py-2 px-3">{r.mrr}</td>
+                          <td className="py-2 pl-3 text-right text-ink-muted">{r.avg_latency_ms} ms</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+                <p className="border-t border-rule pt-2 font-mono text-[11px] text-ink-muted">
+                  Groundedness avg {ev.groundedness_avg} · abstained on{" "}
+                  {Math.round((ev.abstention_rate_on_unanswerable ?? 0) * 100)}% unanswerable · {ev.n_cases} labelled cases (small demo set)
+                </p>
+              </>
+            )}
+          </FolioSheet>
+        </section>
       </div>
     </div>
   );
