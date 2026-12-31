@@ -59,3 +59,21 @@ def test_eval_runs(client):
     out = evaluation.run(3)
     assert set(out["retrieval"]) == set(retrieval.MODES)
     assert out["retrieval"]["hybrid_rerank"]["recall_at_k"] >= 0.6
+
+
+def test_dashboard_and_graph_traceability(client):
+    d = client.get("/api/dashboard?target=ai_ml_engineer").json()
+    assert "coverage_formula" in d and "skill_rows" in d and len(d["skill_rows"]) > 0
+    assert d["window_hours"] > 0 and "documents_summary" in d
+    g = client.get("/api/graph?target=ai_ml_engineer").json()
+    skill_nodes = [n for n in g["nodes"] if n["type"] == "skill"]
+    assert skill_nodes
+    assert all("evidence_items" in n and "level_after_7d" in n and "level_after_30d" in n for n in skill_nodes)
+
+
+def test_suggestions_and_task_delete(client):
+    s = client.get("/api/suggestions?target=ai_ml_engineer").json()
+    assert s["suggestions"] and all("prompt" in x and "source" in x for x in s["suggestions"])
+    t = client.post("/api/tasks", json={"title": "Temp study task", "skill": "SQL", "hours": 2}).json()
+    assert client.delete(f"/api/tasks/{t['id']}").json()["ok"] is True
+    assert client.delete(f"/api/tasks/{t['id']}").status_code == 404

@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NEXUS AI · Command Center Concepts (The Evidence Atlas)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Instrument+Sans:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,500;1,6..72,400&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { background: #F7F4EE; color: #1A1A17; font-family: 'Instrument Sans', system-ui, sans-serif; padding: 48px 28px; }
+    .wrap { max-width: 1120px; margin: 0 auto; }
+    .eyebrow { font-family: 'IBM Plex Mono', monospace; font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: #646158; }
+    h1 { font-family: 'Newsreader', Georgia, serif; font-size: 40px; font-weight: 500; letter-spacing: -0.025em; margin-top: 8px; }
+    h1 em { color: #2743D6; font-style: italic; }
+    p.lead { color: #4A4942; font-size: 15.5px; line-height: 1.6; max-width: 68ch; margin-top: 12px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 24px; margin-top: 36px; }
+    .card {
+      background: #FFFDF9; border: 1px solid #DDD7CA; border-radius: 6px; padding: 24px;
+      display: flex; flex-direction: column; gap: 14px;
+      box-shadow: 0 1px 2px rgba(26,26,23,0.04), 0 10px 28px -18px rgba(26,26,23,0.14);
+    }
+    .card h2 { font-family: 'Newsreader', Georgia, serif; font-size: 26px; font-weight: 500; }
+    .card p { font-size: 14px; line-height: 1.55; color: #4A4942; }
+    .card ul { margin-left: 18px; font-size: 13px; color: #4A4942; line-height: 1.6; }
+    .open {
+      margin-top: auto; display: inline-flex; justify-content: center; align-items: center;
+      padding: 10px 16px; border-radius: 4px; background: #2743D6; color: #FFFDF9;
+      text-decoration: none; font-size: 13px; font-weight: 500;
+    }
+    .open:hover { background: #1E35B0; }
+    .note { margin-top: 28px; padding-top: 16px; border-top: 1px solid #DDD7CA; font-family: 'IBM Plex Mono', monospace; font-size: 11.5px; color: #646158; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <p class="eyebrow">NEXUS AI · Redesign v2 · The Evidence Atlas</p>
+    <h1>Two Command Center <em>directions</em></h1>
+    <p class="lead">Both concepts use the exact Evidence Atlas tokens (#F7F4EE paper, #1A1A17 ink, #2743D6 cobalt, #B23A32 muted red only for gaps), Newsreader + Instrument Sans + IBM Plex Mono, and real numbers pulled from the local SQLite database (labelled SAMPLE DATA where applicable). Each page includes interactive Desktop (1440px) and Mobile (390px) previews.</p>
+    <div class="grid">
+      <article class="card">
+        <span class="eyebrow">Concept A · Editorial Folio</span>
+        <h2>The Monograph</h2>
+        <p>Slim left index rail, wide serif-led reading plate, and a dedicated right margin-note rail tracing every number [1–5] to its source code and document.</p>
+        <ul>
+          <li>Calm inline voice bar (no floating orb)</li>
+          <li>Proportional coverage bar with hatched 7-day window</li>
+          <li>Strongest readability and citation clarity</li>
+          <li>Mobile collapses citations into an expandable drawer</li>
+        </ul>
+        <a class="open" href="./command-center-monograph.html">Open Concept A (Desktop + Mobile) →</a>
+      </article>
+      <article class="card">
+        <span class="eyebrow">Concept B · Precision Instrument</span>
+        <h2>The Workbench</h2>
+        <p>Clean top hairline navigation maximizing width, split desk with a stateful Voice &amp; Prompt Studio on the left and a live Gap Matrix table on the right.</p>
+        <ul>
+          <li>Interactive sculptural acoustic ring (5 voice states)</li>
+          <li>Expandable skill rows with inline source trace</li>
+          <li>Continuous hairline KPI bar (no boxy card grid)</li>
+          <li>Mobile switches cleanly via Overview / Voice / Tasks tabs</li>
+        </ul>
+        <a class="open" href="./command-center-workbench.html">Open Concept B (Desktop + Mobile) →</a>
+      </article>
+    </div>
+    <p class="note">See docs/DESIGN.md for full strategy, stack audit, tokens, typography, grid, motion rules, and honest tool availability report.</p>
+  </div>
+</body>
+</html>

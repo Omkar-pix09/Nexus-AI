@@ -119,6 +119,15 @@ def complete(task_id: str):
         raise HTTPException(404, "task not found")
 
 
+@router.delete("/tasks/{task_id}")
+def remove_task(task_id: str):
+    try:
+        memory.delete_task(task_id)
+        return {"ok": True}
+    except KeyError:
+        raise HTTPException(404, "task not found")
+
+
 @router.get("/timeline")
 def timeline():
     return memory.timeline()
@@ -129,10 +138,31 @@ def run_command(body: CommandIn):
     return command.handle(body.text, body.target)
 
 
+@router.get("/suggestions")
+def suggestions(target: str = "ai_ml_engineer"):
+    name, _ = roles.requirements(target)
+    g = graph.build(target)
+    items = []
+    if g["gaps"]:
+        top_gap = g["gaps"][0]
+        items.append({"label": f"Plan 30 days for {top_gap}", "prompt": f"Plan for the next 30 days focusing on {top_gap}", "kind": "simulate", "source": f"Derived from top gap ({top_gap}) in {name}"})
+        items.append({"label": f"Why is {top_gap} a gap?", "prompt": f"What are my biggest gaps for {name}?", "kind": "graph", "source": f"Derived from {len(g['gaps'])} gap(s) in graph.build()"})
+    open_tasks = [t for t in memory.list_tasks() if not t["done"]]
+    if open_tasks:
+        t0 = open_tasks[0]
+        items.append({"label": f"Mark “{t0['title']}” done", "prompt": f"I completed {t0['title']}", "kind": "progress", "source": "Derived from open task queue"})
+    items.append({"label": "Compare 7-day study options", "prompt": "Compare plans for the next 7 days", "kind": "simulate", "source": "Deterministic 7-day horizon simulation"})
+    docs = ingestion.list_documents()
+    if docs:
+        items.append({"label": "Which database was used?", "prompt": "Which database did the project use?", "kind": "ask", "source": f"Queries {len(docs)} indexed document(s)"})
+    return {"target": target, "target_name": name, "suggestions": items[:5]}
+
+
 @router.get("/dashboard")
 def dashboard(target: str = "ai_ml_engineer"):
     name, req = roles.requirements(target)
     lv = skills.levels()
+    ev = skills.evidence()
     now = simulator.coverage({s: lv[s]["level"] for s in lv}, req)
     sim = simulator.simulate(target, 7, 3.0)
     best = next(p for p in sim["plans"] if p["id"] == "gap_optimised")
@@ -140,11 +170,49 @@ def dashboard(target: str = "ai_ml_engineer"):
     g = graph.build(target)
     docs = ingestion.list_documents()
     open_tasks = [t for t in memory.list_tasks() if not t["done"]]
+    skill_rows = []
+    for s, w in sorted(req.items(), key=lambda kv: (-(kv[1] >= 0.5 and lv[kv[0]]["level"] < 0.5), -kv[1], kv[0])):
+        info = lv[s]
+        items = ev.get(s, [])
+        skill_rows.append({
+            "skill": s,
+            "category": skills.TAXONOMY[s]["cat"],
+            "weight": round(w, 2),
+            "level": info["level"],
+            "evidence_level": info["evidence_level"],
+            "bonus": info["bonus"],
+            "evidence_count": info["evidence_count"],
+            "gap": bool(w >= 0.5 and info["level"] < 0.5),
+            "source": info["source"],
+            "formula": info["formula"],
+            "recommended_hours": best["hours"].get(s, 0.0),
+            "top_evidence": items[0] if items else None,
+        })
     return {
-        "target": target, "target_name": name, "coverage": round(now, 3), "documents": len(docs),
+        "target": target,
+        "target_name": name,
+        "coverage": round(now, 3),
+        "coverage_after_7d": best["coverage_after"],
+        "coverage_p10_7d": best["coverage_p10"],
+        "coverage_p90_7d": best["coverage_p90"],
+        "window_hours": sim["total_productive_hours"],
+        "efficiency": settings.sim_efficiency,
+        "documents": len(docs),
+        "documents_summary": [{"id": d["id"], "name": d["name"], "kind": d["kind"], "n_chunks": d["n_chunks"]} for d in docs],
         "evidence_links": sum(1 for e in g["edges"] if e["type"] == "evidences"),
-        "gaps": g["gaps"][:6], "open_tasks": len(open_tasks),
-        "next_action": {"summary": "This week, spend your hours on: " + ", ".join(f"{s} ({h:g}h)" for s, h in top), "skills": [s for s, _ in top], "hours": [h for _, h in top]},
+        "gaps": g["gaps"][:6],
+        "all_gap_count": len(g["gaps"]),
+        "open_tasks": len(open_tasks),
+        "next_action": {
+            "summary": "This week, spend your hours on: " + ", ".join(f"{s} ({h:g}h)" for s, h in top),
+            "skills": [s for s, _ in top],
+            "hours": [h for _, h in top],
+            "allocations": [{"skill": s, "hours": h, "level": lv[s]["level"], "gap": bool(req.get(s, 0) >= 0.5 and lv[s]["level"] < 0.5)} for s, h in best["hours"].items()],
+        },
+        "skill_rows": skill_rows,
+        "coverage_formula": "coverage = sum(w_s * level_s) / sum(w_s)",
+        "skill_formula": "base = min(0.70, 0.20 + 0.12*n_docs + 0.05*min(mentions, 6)) + task_bonus",
+        "disclaimer": sim["disclaimer"],
         "llm_live": llm.is_live,
     }
 

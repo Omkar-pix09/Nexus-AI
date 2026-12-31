@@ -42,7 +42,7 @@ export function useVoiceEngine({ onFinalTranscript, onBargeIn }: VoiceEngineOpti
   const analyserRef    = useRef<AnalyserNode | null>(null);
   const micStreamRef   = useRef<MediaStream | null>(null);
   const rafRef         = useRef<number | null>(null);
-  const dataArrayRef   = useRef<Uint8Array | null>(null);
+  const dataArrayRef   = useRef<Uint8Array<ArrayBuffer> | null>(null);
 
   // SpeechSynthesis / recognition refs
   const utteranceRef   = useRef<SpeechSynthesisUtterance | null>(null);
@@ -135,7 +135,7 @@ export function useVoiceEngine({ onFinalTranscript, onBargeIn }: VoiceEngineOpti
       analyser.smoothingTimeConstant = 0.75;
       source.connect(analyser);
       analyserRef.current = analyser;
-      dataArrayRef.current = new Uint8Array(analyser.frequencyBinCount);
+      dataArrayRef.current = new Uint8Array(new ArrayBuffer(analyser.frequencyBinCount));
 
       setMicPermissionDenied(false);
       startAudioRaf();
@@ -265,14 +265,14 @@ export function useVoiceEngine({ onFinalTranscript, onBargeIn }: VoiceEngineOpti
       u.pitch = 1.0;
       utteranceRef.current = u;
 
-      setSpeakingAgent(agent ?? { name: "Nexus Council", role: "Synthesis Engine", state: "nominal" });
+      setSpeakingAgent(agent ?? { name: "Assistant", role: "Evidence-grounded reply", state: "nominal" });
 
       u.onstart = () => { setOrbBoth("speaking"); };
 
-      // Word-boundary pulses drive the canvas audio-reactivity
+      // Word-boundary pulses drive the indicator without random jitter
       u.onboundary = (ev: SpeechSynthesisEvent) => {
         if (ev.name === "word") {
-          setAudioLevel(0.38 + Math.random() * 0.52);
+          setAudioLevel(0.45 + 0.35 * Math.abs(Math.sin(ev.charIndex * 0.35)));
         }
       };
 

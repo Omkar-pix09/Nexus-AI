@@ -1,11 +1,11 @@
-import React, { useMemo, useRef } from "react";
-import { useFrame } from "@react-three/fiber";
+import React, { useEffect, useMemo, useRef } from "react";
+import { useFrame, type ThreeEvent } from "@react-three/fiber";
 import * as THREE from "three";
-import { Node3D } from "./types";
+import type { Node3D } from "./types";
 
 interface InstancedConstellationProps {
   nodes: Node3D[];
-  timeMorph: number; // 0 = now, 1 = after plan
+  timeMorph: number; // 0 = now, 1 = 30-day calculated projection
   hoveredId: string | null;
   selectedId: string | null;
   onHover: (id: string | null) => void;
@@ -27,135 +27,78 @@ export const InstancedConstellation: React.FC<InstancedConstellationProps> = ({
   reducedMotion,
 }) => {
   const meshRef = useRef<THREE.InstancedMesh>(null);
-  const haloMeshRef = useRef<THREE.InstancedMesh>(null);
+  const geometry = useMemo(() => new THREE.SphereGeometry(1, 24, 24), []);
+  const material = useMemo(
+    () =>
+      new THREE.MeshStandardMaterial({
+        roughness: 0.48,
+        metalness: 0.04,
+      }),
+    [],
+  );
 
-  // Pre-calculate base attributes
-  const nodeCount = nodes.length;
+  useEffect(() => {
+    return () => {
+      geometry.dispose();
+      material.dispose();
+    };
+  }, [geometry, material]);
 
   useFrame(({ clock }) => {
-    if (!meshRef.current || !haloMeshRef.current) return;
+    const mesh = meshRef.current;
+    if (!mesh) return;
     const t = clock.getElapsedTime();
 
-    for (let i = 0; i < nodeCount; i++) {
+    for (let i = 0; i < nodes.length; i++) {
       const n = nodes[i];
-      // Interpolate level based on timeMorph
       const currentLevel = n.level + (n.levelAfterPlan - n.level) * timeMorph;
 
-      // Base radius calculation: size = posterior mean skill level
-      // Goal is largest (1.8), skill proportional (0.6 to 1.5), evidence (0.45)
-      let baseSize = 0.6;
-      if (n.type === "goal") {
-        baseSize = 1.6;
-      } else if (n.type === "skill") {
-        baseSize = 0.5 + currentLevel * 0.9;
-      } else if (n.type === "evidence") {
-        baseSize = 0.45;
-      } else {
-        baseSize = 0.4;
-      }
+      let baseSize = 0.52;
+      if (n.type === "goal") baseSize = 1.55;
+      else if (n.type === "skill") baseSize = 0.48 + currentLevel * 0.85;
+      else if (n.type === "evidence") baseSize = 0.42;
+      else baseSize = 0.38;
 
-      const isHovered = n.id === hoveredId;
-      const isSelected = n.id === selectedId;
-      if (isHovered || isSelected) {
-        baseSize *= 1.35;
-      }
+      if (n.id === hoveredId || n.id === selectedId) baseSize *= 1.28;
+      if (n.gap && !reducedMotion) baseSize *= 1 + 0.06 * Math.sin(t * 2.5 + i);
 
-      // Coral gap pulsing
-      if (n.gap && !reducedMotion) {
-        const pulse = 1 + 0.22 * Math.sin(t * 5 + i);
-        baseSize *= pulse;
-      }
-
-      // Set core sphere transform
       tempVec.set(n.x, n.y, n.z);
       tempMatrix.makeScale(baseSize, baseSize, baseSize);
       tempMatrix.setPosition(tempVec);
-      meshRef.current.setMatrixAt(i, tempMatrix);
+      mesh.setMatrixAt(i, tempMatrix);
 
-      // Determine Core Color
-      if (n.gap) {
-        tempColor.set("#fb7185"); // Alarm Coral
-      } else if (n.type === "evidence") {
-        tempColor.set("#8b5cf6"); // Plasma Violet
-      } else if (n.type === "goal") {
-        tempColor.set("#fbbf24"); // Signal Amber
-      } else {
-        // Skill: Sonar Cyan with brightness scaled by level
-        tempColor.set("#22e6c9");
-        tempColor.multiplyScalar(0.4 + currentLevel * 0.85);
-      }
-      meshRef.current.setColorAt(i, tempColor);
+      if (n.type === "goal") tempColor.set("#1A1A17"); // Ink
+      else if (n.gap) tempColor.set("#B23A32"); // Muted red (gaps only)
+      else if (n.type === "evidence") tempColor.set("#646158"); // Muted graphite
+      else if (n.type === "task") tempColor.set("#4A4942"); // Secondary ink
+      else tempColor.set("#2743D6"); // Cobalt
 
-      // Halo transform: soft halo radius = uncertainty
-      // Uncertainty standard deviation (0.1 to 0.5)
-      const haloRadius = baseSize * (1.4 + n.uncertainty * 2.8);
-      tempMatrix.makeScale(haloRadius, haloRadius, haloRadius);
-      tempMatrix.setPosition(tempVec);
-      haloMeshRef.current.setMatrixAt(i, tempMatrix);
-
-      // Halo Color: slightly lighter and translucent
-      if (n.gap) {
-        tempColor.set("#fb7185");
-      } else if (n.type === "evidence") {
-        tempColor.set("#8b5cf6");
-      } else {
-        tempColor.set("#22e6c9");
-      }
-      haloMeshRef.current.setColorAt(i, tempColor);
+      mesh.setColorAt(i, tempColor);
     }
 
-    meshRef.current.instanceMatrix.needsUpdate = true;
-    haloMeshRef.current.instanceMatrix.needsUpdate = true;
-    if (meshRef.current.instanceColor) meshRef.current.instanceColor.needsUpdate = true;
-    if (haloMeshRef.current.instanceColor) haloMeshRef.current.instanceColor.needsUpdate = true;
+    mesh.instanceMatrix.needsUpdate = true;
+    if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
   });
 
-  return (
-    <group>
-      {/* Core Instanced Sphere Mesh */}
-      <instancedMesh
-        ref={meshRef}
-        args={[undefined as any, undefined as any, nodeCount]}
-        onPointerMove={(e) => {
-          e.stopPropagation();
-          const instanceId = e.instanceId;
-          if (instanceId !== undefined && nodes[instanceId]) {
-            onHover(nodes[instanceId].id);
-          }
-        }}
-        onPointerOut={() => onHover(null)}
-        onClick={(e) => {
-          e.stopPropagation();
-          const instanceId = e.instanceId;
-          if (instanceId !== undefined && nodes[instanceId]) {
-            onSelect(nodes[instanceId]);
-          }
-        }}
-      >
-        <sphereGeometry args={[1, 20, 20]} />
-        <meshStandardMaterial
-          roughness={0.15}
-          metalness={0.8}
-          emissiveIntensity={0.65}
-          toneMapped={false}
-        />
-      </instancedMesh>
+  const handleClick = (e: ThreeEvent<MouseEvent>) => {
+    e.stopPropagation();
+    if (e.instanceId !== undefined && nodes[e.instanceId]) onSelect(nodes[e.instanceId]);
+  };
 
-      {/* Uncertainty Halo Instanced Mesh (Soft Blended Outer Shell) */}
-      <instancedMesh
-        ref={haloMeshRef}
-        args={[undefined as any, undefined as any, nodeCount]}
-      >
-        <sphereGeometry args={[1, 14, 14]} />
-        <meshBasicMaterial
-          transparent
-          opacity={0.12}
-          blending={THREE.AdditiveBlending}
-          depthWrite={false}
-          wireframe={false}
-        />
-      </instancedMesh>
-    </group>
+  const handleOver = (e: ThreeEvent<PointerEvent>) => {
+    e.stopPropagation();
+    if (e.instanceId !== undefined && nodes[e.instanceId]) onHover(nodes[e.instanceId].id);
+  };
+
+  return (
+    <instancedMesh
+      key={nodes.length}
+      ref={meshRef}
+      args={[geometry, material, Math.max(1, nodes.length)]}
+      onClick={handleClick}
+      onPointerOver={handleOver}
+      onPointerOut={() => onHover(null)}
+    />
   );
 };
 

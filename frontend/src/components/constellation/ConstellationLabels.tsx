@@ -1,6 +1,7 @@
 import React, { useMemo } from "react";
 import { Html } from "@react-three/drei";
-import { Node3D } from "./types";
+import { cn, pct } from "../../lib/utils";
+import type { Node3D } from "./types";
 
 interface ConstellationLabelsProps {
   nodes: Node3D[];
@@ -15,17 +16,11 @@ export const ConstellationLabels: React.FC<ConstellationLabelsProps> = ({
   selectedId,
   cameraDistance,
 }) => {
-  // Label Level of Detail (LOD) Rules:
-  // - Goal & Selected/Hovered always shown
-  // - Near (distance < 38): show goals, high weight skills, and active gaps
-  // - Far (distance >= 38): only show goal + hovered/selected node
   const visibleNodes = useMemo(() => {
     return nodes.filter((n) => {
       if (n.id === hoveredId || n.id === selectedId) return true;
       if (n.type === "goal") return true;
-
-      if (cameraDistance < 32) {
-        // Show prominent skills and critical gaps
+      if (cameraDistance < 38) {
         if (n.gap) return true;
         if (n.type === "skill" && n.weight >= 0.6) return true;
       }
@@ -36,44 +31,29 @@ export const ConstellationLabels: React.FC<ConstellationLabelsProps> = ({
   return (
     <group>
       {visibleNodes.map((n) => {
-        const isHovered = n.id === hoveredId;
-        const isSelected = n.id === selectedId;
-
-        const badgeColor =
-          n.gap
-            ? "bg-alarm/20 text-alarm border-alarm/40"
-            : n.type === "evidence"
-            ? "bg-plasma/20 text-plasma border-plasma/40"
-            : n.type === "goal"
-            ? "bg-signal/20 text-signal border-signal/40"
-            : "bg-sonar/20 text-sonar border-sonar/40";
-
+        const active = n.id === hoveredId || n.id === selectedId;
         return (
           <Html
             key={n.id}
-            position={[n.x, n.y + 0.9, n.z]}
+            position={[n.x, n.y + 1.15, n.z]}
             center
-            distanceFactor={22}
+            distanceFactor={26}
             className="pointer-events-none select-none"
           >
             <div
-              className={`flex flex-col items-center transition-transform duration-instant ${
-                isHovered || isSelected ? "scale-110 z-30" : "opacity-85 z-10"
-              }`}
+              className={cn(
+                "flex items-center gap-1.5 whitespace-nowrap rounded-[3px] border px-2 py-0.5 font-mono text-[10.5px] shadow-sm transition-transform duration-150",
+                active ? "scale-110 border-cobalt bg-sheet text-ink" : "bg-sheet/95",
+                !active && n.gap && "border-gap-rule text-gap",
+                !active && n.type === "goal" && "border-ink bg-ink text-paper",
+                !active && n.type === "evidence" && "border-rule-strong text-ink-secondary",
+                !active && n.type === "skill" && !n.gap && "border-cobalt-rule text-cobalt",
+              )}
             >
-              <div
-                className={`flex items-center gap-1.5 px-2 py-0.5 rounded-nexus-sm border backdrop-blur-md text-[11px] font-mono shadow-lg whitespace-nowrap bg-surface-1/90 ${badgeColor}`}
-              >
-                <span className="font-semibold">{n.label}</span>
-                {n.type === "skill" && (
-                  <span className="opacity-75 tabular-data">
-                    {Math.round(n.level * 100)}%
-                  </span>
-                )}
-                {n.gap && (
-                  <span className="w-1.5 h-1.5 rounded-full bg-alarm animate-ping" />
-                )}
-              </div>
+              <span className="font-medium">{n.label}</span>
+              {n.type === "skill" && (
+                <span className="opacity-80 tabular-nums">{pct(n.level)}</span>
+              )}
             </div>
           </Html>
         );
