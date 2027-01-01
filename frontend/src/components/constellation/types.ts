@@ -1,31 +1,35 @@
 export type NodeType = "goal" | "skill" | "evidence" | "task";
 
+export interface RealEvidenceItem {
+  doc_id: string;
+  doc_name: string;
+  mentions: number;
+  snippet: string;
+}
+
 export interface Node3D {
   id: string;
   type: NodeType;
   label: string;
-  level: number;       // Posterior mean skill level (0.0 to 1.0)
-  levelAfterPlan: number; // Morphed level under time slider
-  uncertainty: number; // Posterior standard deviation (halo radius)
+  level: number;
+  evidence_level?: number;
+  bonus?: number;
+  levelAfterPlan: number;
+  level_after_7d?: number;
+  level_after_30d?: number;
+  hours_7d?: number;
+  hours_30d?: number;
   weight: number;
   gap?: boolean;
   group?: string;
   evidence_count?: number;
+  source?: string;
+  formula?: string;
+  prereqs?: string[];
+  evidenceItems: RealEvidenceItem[];
   x: number;
   y: number;
   z: number;
-  vx: number;
-  vy: number;
-  vz: number;
-  evidenceList?: Array<{
-    id: string;
-    doc_id: string;
-    doc_name: string;
-    mentions: number;
-    score: number;
-    timestamp: string;
-    origin: string;
-  }>;
 }
 
 export interface Edge3D {
@@ -43,6 +47,10 @@ export interface GraphData3D {
   nodes: Node3D[];
   edges: Edge3D[];
   gaps: string[];
+  coverage_now?: number;
+  coverage_after_7d?: number;
+  coverage_after_30d?: number;
+  projection_source?: string;
 }
 
 export type N = Node3D;
