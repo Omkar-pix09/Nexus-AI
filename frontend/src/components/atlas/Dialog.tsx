@@ -32,14 +32,14 @@ export const DialogContent: React.FC<
             {title}
           </DialogPrimitive.Title>
           {description && (
-            <DialogPrimitive.Description className="mt-0.5 text-xs text-ink-muted">
+            <DialogPrimitive.Description className="mt-1 text-[13px] leading-relaxed text-ink-secondary">
               {description}
             </DialogPrimitive.Description>
           )}
         </div>
         <DialogPrimitive.Close
           aria-label="Close panel"
-          className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-sm border border-transparent text-ink-secondary hover:border-rule-strong hover:bg-margin hover:text-ink transition-colors"
+          className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-sm border border-transparent text-ink-secondary hover:border-rule-strong hover:bg-margin hover:text-ink transition-colors"
         >
           <X size={16} />
         </DialogPrimitive.Close>

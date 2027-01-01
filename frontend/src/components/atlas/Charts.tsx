@@ -72,7 +72,7 @@ export const CoverageBar: React.FC<{
       </div>
 
       {showTicks && (
-        <div className="mt-1.5 flex justify-between font-mono text-[10px] text-ink-muted tabular-nums">
+        <div className="mt-1.5 flex flex-wrap justify-between gap-x-3 gap-y-1 font-mono text-[13px] text-ink-secondary tabular-nums">
           <span>0%</span>
           <span>25%</span>
           <span>50% threshold</span>

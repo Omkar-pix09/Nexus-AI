@@ -4,10 +4,9 @@ import {
   Bot,
   FileSearch,
   FlaskConical,
-  LayoutDashboard,
+  Home as HomeIcon,
   MessageSquare,
   Network,
-  Palette,
   Search,
 } from "lucide-react";
 import { api, type HealthResponse, type RoleSummary } from "../lib/api";
@@ -18,12 +17,11 @@ import { SmartSearch } from "./SmartSearch";
 import { AssistantPanel } from "./AssistantPanel";
 
 const NAV = [
-  { to: "/", num: "01", label: "Command Center", short: "Home", icon: LayoutDashboard },
-  { to: "/graph", num: "02", label: "Skill Atlas", short: "Atlas", icon: Network },
-  { to: "/simulate", num: "03", label: "Simulation Lab", short: "Simulate", icon: FlaskConical },
-  { to: "/evidence", num: "04", label: "Evidence Explorer", short: "Evidence", icon: FileSearch },
-  { to: "/research", num: "05", label: "Research Room", short: "Research", icon: Bot },
-  { to: "/design", num: "06", label: "Design System", short: "System", icon: Palette },
+  { to: "/", num: "01", label: "Home", short: "Home", icon: HomeIcon },
+  { to: "/skills", num: "02", label: "My Skills", short: "Skills", icon: Network },
+  { to: "/simulate", num: "03", label: "My Plan", short: "Plan", icon: FlaskConical },
+  { to: "/evidence", num: "04", label: "Ask My Documents", short: "Ask", icon: FileSearch },
+  { to: "/research", num: "05", label: "Deep Analysis", short: "Analysis", icon: Bot },
 ];
 
 export default function Shell() {
@@ -78,7 +76,7 @@ export default function Shell() {
                 NEXUS
               </span>
               <span className="font-mono text-[10px] tracking-[0.08em] text-ink-muted">
-                ATLAS v2
+                YOUR SKILLS, MADE CLEAR
               </span>
             </div>
 
@@ -90,7 +88,7 @@ export default function Shell() {
                   end={to === "/"}
                   className={({ isActive }) =>
                     cn(
-                      "grid grid-cols-[24px_1fr] items-center rounded-sm border-l-2 px-2.5 py-2 text-[13.5px] transition-colors duration-[120ms]",
+                      "grid min-h-11 grid-cols-[28px_1fr] items-center rounded-sm border-l-2 px-2.5 py-2 text-[15px] transition-colors duration-[120ms]",
                       isActive
                         ? "border-cobalt bg-sheet font-semibold text-ink shadow-[0_1px_0_var(--rule-subtle)]"
                         : "border-transparent text-ink-secondary hover:bg-margin hover:text-ink",
@@ -101,7 +99,7 @@ export default function Shell() {
                     <>
                       <span
                         className={cn(
-                          "font-mono text-[11px]",
+                          "font-mono text-[13px]",
                           isActive ? "text-cobalt" : "text-ink-muted",
                         )}
                       >
@@ -118,13 +116,13 @@ export default function Shell() {
               <button
                 type="button"
                 onClick={() => setSearchOpen(true)}
-                className="flex w-full items-center justify-between gap-2 rounded-sm border border-rule-strong bg-sheet px-2.5 py-1.5 text-[12.5px] text-ink-secondary transition-colors hover:border-ink hover:text-ink"
+                className="flex min-h-11 w-full items-center justify-between gap-2 rounded-sm border border-rule-strong bg-sheet px-2.5 py-1.5 text-[14px] text-ink-secondary transition-colors hover:border-ink hover:text-ink"
               >
                 <span className="flex items-center gap-2">
                   <Search size={14} aria-hidden="true" />
                   Search
                 </span>
-                <kbd className="rounded-[2px] border border-rule bg-paper px-1.5 py-0.5 font-mono text-[10px] text-ink-muted">
+                <kbd className="rounded-[2px] border border-rule bg-paper px-1.5 py-0.5 font-mono text-[13px] text-ink-muted">
                   ⌘K
                 </kbd>
               </button>
@@ -164,7 +162,7 @@ export default function Shell() {
               </select>
             </div>
 
-            <div className="flex items-center gap-2 font-mono text-[11px] text-ink-muted">
+            <div className="flex items-center gap-2 font-sans text-[13px] text-ink-secondary">
               <StatusDot tone={statusTone} />
               <span className="truncate">{statusLabel}</span>
             </div>
@@ -172,7 +170,7 @@ export default function Shell() {
         </aside>
 
         {/* Mobile & Tablet top header */}
-        <header className="sticky top-0 z-30 flex items-center justify-between gap-2 border-b border-rule bg-sheet/95 px-4 py-2.5 backdrop-blur-sm lg:hidden">
+        <header className="sticky top-0 z-30 flex items-center justify-between gap-2 border-b border-rule bg-sheet px-4 py-2.5 lg:hidden">
           <div className="flex items-baseline gap-2 min-w-0">
             <span className="font-serif text-lg font-semibold tracking-[-0.02em] text-ink">
               NEXUS
@@ -186,7 +184,7 @@ export default function Shell() {
             </label>
             <select
               id="target-role-mobile"
-              className="atlas-select max-w-[140px] sm:max-w-[200px] truncate text-xs py-1.5"
+              className="atlas-select max-w-[120px] text-[13px] py-1.5 sm:max-w-[200px]"
               value={target}
               onChange={(e) => setTarget(e.target.value)}
             >
@@ -202,7 +200,7 @@ export default function Shell() {
               onClick={() => setSearchOpen(true)}
               aria-label="Open smart search"
             >
-              <Search size={14} />
+              <Search size={18} />
             </Button>
             <Button
               size="icon-sm"
@@ -210,7 +208,7 @@ export default function Shell() {
               onClick={() => setAssistantOpen(true)}
               aria-label="Open assistant"
             >
-              <MessageSquare size={14} />
+              <MessageSquare size={18} />
             </Button>
           </div>
         </header>
@@ -218,9 +216,9 @@ export default function Shell() {
         {/* Main content area */}
         <main
           id="main-content"
-          className="min-w-0 px-4 pb-24 pt-5 sm:px-6 lg:ml-[236px] lg:px-8 lg:pb-14 lg:pt-7"
+          className="min-w-0 px-4 pb-24 pt-5 sm:px-6 lg:ml-[236px] lg:px-8 lg:pb-14 lg:pt-8"
         >
-          <div className="mx-auto max-w-[1320px]">
+          <div className="atlas-content">
             <Outlet />
           </div>
         </main>
@@ -237,7 +235,7 @@ export default function Shell() {
               end={to === "/"}
               className={({ isActive }) =>
                 cn(
-                  "flex flex-col items-center justify-center gap-0.5 rounded-sm py-1 font-mono text-[10px] transition-colors",
+                  "flex min-h-12 flex-col items-center justify-center gap-0.5 rounded-sm py-1 font-sans text-[13px] transition-colors",
                   isActive ? "text-cobalt font-semibold" : "text-ink-muted hover:text-ink",
                 )
               }

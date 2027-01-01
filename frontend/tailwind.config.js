@@ -1,34 +1,53 @@
 /** @type {import('tailwindcss').Config} */
 export default {
   content: ["./index.html", "./src/**/*.{ts,tsx}"],
+  safelist: ["col-span-4", "col-span-8", "col-span-12", "md:col-span-2", "md:col-span-3", "md:col-span-4", "md:col-span-5", "md:col-span-8", "md:col-span-12", "lg:col-span-4", "lg:col-span-7", "lg:col-span-8", "lg:col-span-12"],
   theme: {
     extend: {
       colors: {
-        paper: "#F7F4EE",
-        sheet: "#FFFDF9",
-        margin: "#EFEAE0",
-        inset: "#E7E1D5",
+        paper: "var(--surface-paper)",
+        sheet: "var(--surface-sheet)",
+        margin: "var(--surface-margin)",
+        inset: "var(--surface-inset)",
         ink: {
-          DEFAULT: "#1A1A17",
-          secondary: "#4A4942",
-          muted: "#646158",
+          DEFAULT: "var(--ink-primary)",
+          secondary: "var(--ink-secondary)",
+          muted: "var(--ink-muted)",
         },
         rule: {
-          DEFAULT: "#DDD7CA",
-          strong: "#C4BCAE",
-          ink: "#1A1A17",
+          DEFAULT: "var(--rule-subtle)",
+          strong: "var(--rule-strong)",
+          ink: "var(--rule-ink)",
         },
         cobalt: {
-          DEFAULT: "#2743D6",
-          hover: "#1E35B0",
-          soft: "#E9EEFC",
-          rule: "#BAC6F5",
+          DEFAULT: "var(--action-primary)",
+          hover: "var(--action-primary-hover)",
+          soft: "var(--action-primary-soft)",
+          rule: "var(--action-primary-rule)",
+        },
+        proven: {
+          DEFAULT: "var(--status-proven)",
+          soft: "var(--status-proven-soft)",
+          rule: "var(--status-proven-rule)",
+        },
+        estimated: {
+          DEFAULT: "var(--status-estimated)",
+          soft: "var(--status-estimated-soft)",
+          rule: "var(--status-estimated-rule)",
         },
         gap: {
-          DEFAULT: "#B23A32",
-          hover: "#962E27",
-          soft: "#F7E9E7",
-          rule: "#E2BDB9",
+          DEFAULT: "var(--status-gap-text)",
+          accent: "var(--status-gap)",
+          hover: "var(--status-gap-hover)",
+          soft: "var(--status-gap-soft)",
+          rule: "var(--status-gap-rule)",
+          text: "var(--status-gap-text)",
+        },
+        error: { text: "var(--error-text)" },
+        working: {
+          DEFAULT: "var(--status-ai)",
+          soft: "var(--status-ai-soft)",
+          rule: "var(--status-ai-rule)",
         },
       },
       fontFamily: {

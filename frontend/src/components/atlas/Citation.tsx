@@ -34,12 +34,12 @@ export const CitationRef: React.FC<{
     <Popover>
       <PopoverTrigger asChild>{button}</PopoverTrigger>
       <PopoverContent className="space-y-1.5">
-        <div className="flex items-center gap-1.5 font-mono text-[11px] font-semibold text-ink">
+        <div className="flex items-center gap-1.5 font-sans text-[13px] font-semibold text-ink">
           <span className="text-cobalt">[{id}]</span>
           <span>{note.title}</span>
         </div>
-        <p className="text-xs leading-relaxed text-ink-secondary">{note.detail}</p>
-        <p className="border-t border-rule pt-1.5 font-mono text-[10.5px] text-ink-muted break-all">
+        <p className="text-base leading-relaxed text-ink-secondary">{note.detail}</p>
+        <p className="border-t border-rule pt-2 font-mono text-[13px] text-ink-secondary break-all">
           {note.source}
         </p>
       </PopoverContent>

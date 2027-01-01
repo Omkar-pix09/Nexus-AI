@@ -1,69 +1,112 @@
 /**
- * NEXUS AI — Design System Tokens: "The Evidence Atlas"
- * Single source of truth for colour, typography, spacing, radii, shadows, and motion.
+ * NEXUS AI — Evidence Atlas V3 primitives and semantic aliases.
+ * Keep raw values here; UI components consume semantic/component tokens.
  */
-
 :root {
   color-scheme: light;
 
-  /* Surfaces (Warm Paper + Layered Depth) */
-  --surface-paper: #F7F4EE;
-  --surface-sheet: #FFFDF9;
-  --surface-margin: #EFEAE0;
-  --surface-inset: #E7E1D5;
+  /* Primitive palette — product-approved base values */
+  --primitive-paper: #F7F4EE;
+  --primitive-sheet: #FFFDF9;
+  --primitive-margin: #EFEAE0;
+  --primitive-inset: #E7E1D5;
+  --primitive-ink: #1A1A17;
+  --primitive-cobalt: #2743D6;
+  --primitive-cobalt-hover: #1E35B0;
+  --primitive-teal: #0F766E;
+  --primitive-amber: #B45309;
+  --primitive-coral: #C2410C;
+  --primitive-coral-text: #A83308;
+  --primitive-violet: #6D28D9;
+  --primitive-rule-subtle: #DDD7CA;
+  --primitive-rule-strong: #C4BCAE;
+  --primitive-white: #FFFFFF;
 
-  /* Ink Hierarchy (WCAG 2.2 AA verified vs #F7F4EE) */
-  --ink-primary: #1A1A17;     /* ~15.8:1 */
-  --ink-secondary: #4A4942;   /* ~7.8:1 */
-  --ink-muted: #646158;       /* ~5.5:1 */
+  /* Semantic surfaces and ink */
+  --surface-paper: var(--primitive-paper);
+  --surface-sheet: var(--primitive-sheet);
+  --surface-margin: var(--primitive-margin);
+  --surface-inset: var(--primitive-inset);
+  --ink-primary: var(--primitive-ink);
+  --ink-secondary: #4A4942;
+  --ink-muted: #646158;
+  --rule-subtle: var(--primitive-rule-subtle);
+  --rule-strong: var(--primitive-rule-strong);
+  --rule-ink: var(--ink-primary);
 
-  /* Hairline Rules */
-  --rule-subtle: #DDD7CA;
-  --rule-strong: #C4BCAE;
-  --rule-ink: #1A1A17;
+  /* Semantic colors — meaning is always stated in text as well */
+  --action-primary: var(--primitive-cobalt);
+  --action-primary-hover: var(--primitive-cobalt-hover);
+  --action-primary-soft: #E9EEFC;
+  --action-primary-rule: #BAC6F5;
+  --status-proven: var(--primitive-teal);
+  --status-proven-soft: #E5F3F0;
+  --status-proven-rule: #91C4BC;
+  --status-estimated: var(--primitive-amber);
+  --status-estimated-soft: #FFF1D6;
+  --status-estimated-rule: #E6BF79;
+  --status-gap: var(--primitive-coral);
+  --status-gap-text: var(--primitive-coral-text);
+  --status-gap-hover: #8E2C08;
+  --status-error-text: #A83308;
+  --status-gap-soft: #FCE9DF;
+  --status-gap-rule: #E9B29B;
+  --status-ai: var(--primitive-violet);
+  --status-ai-soft: #F0E9FF;
+  --status-ai-rule: #C5B0F2;
 
-  /* Primary Accent — Cobalt */
-  --accent-cobalt: #2743D6;       /* ~6.4:1 on paper */
-  --accent-cobalt-hover: #1E35B0; /* ~8.2:1 on paper */
-  --accent-cobalt-soft: #E9EEFC;
-  --accent-cobalt-rule: #BAC6F5;
+  /* Backwards-compatible aliases: migrate consumers to semantic names. */
+  --accent-cobalt: var(--action-primary);
+  --accent-cobalt-hover: var(--action-primary-hover);
+  --accent-cobalt-soft: var(--action-primary-soft);
+  --accent-cobalt-rule: var(--action-primary-rule);
+  --status-gap-legacy: var(--status-gap);
 
-  /* Semantic Status — Muted Red ONLY for Gaps, Errors, and Stop */
-  --status-gap: #B23A32;          /* ~5.6:1 on paper */
-  --status-gap-hover: #962E27;
-  --status-gap-soft: #F7E9E7;
-  --status-gap-rule: #E2BDB9;
-
-  /* Typography Families */
+  /* Typography */
   --font-serif: 'Newsreader', Georgia, Cambria, 'Times New Roman', serif;
   --font-sans: 'Instrument Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  --text-body: 1rem;
+  --text-label: 0.8125rem;
 
-  /* Spacing Scale (4px / 8px base rhythm) */
-  --space-1: 0.25rem;  /* 4px */
-  --space-2: 0.5rem;   /* 8px */
-  --space-3: 0.75rem;  /* 12px */
-  --space-4: 1rem;     /* 16px */
-  --space-5: 1.25rem;  /* 20px */
-  --space-6: 1.5rem;   /* 24px */
-  --space-8: 2rem;     /* 32px */
-  --space-10: 2.5rem;  /* 40px */
-  --space-12: 3rem;    /* 48px */
-  --space-16: 4rem;    /* 64px */
+  /* Component tokens */
+  --button-action-bg: var(--action-primary);
+  --button-action-fg: var(--primitive-white);
+  --evidence-proven-fg: var(--status-proven);
+  --evidence-estimated-fg: var(--status-estimated);
+  --evidence-gap-fg: var(--status-gap-text);
+  --error-text: var(--status-error-text);
+  --evidence-working-fg: var(--status-ai);
+  --chart-proven: var(--status-proven);
+  --chart-estimated: var(--status-estimated);
+  --chart-gap: var(--status-gap);
+  --chart-working: var(--status-ai);
+  --focus-ring: var(--action-primary);
 
-  /* Radii (Crisp Editorial Precision) */
+  /* Spacing and composition */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --space-10: 2.5rem;
+  --space-12: 3rem;
+  --space-16: 4rem;
+  --atlas-content-max: 90rem;
+  --atlas-grid-columns: 12;
+  --atlas-grid-gutter: clamp(1rem, 2vw, 2rem);
+
+  /* Shape, elevation and motion */
   --radius-xs: 2px;
   --radius-sm: 4px;
   --radius-md: 6px;
   --radius-lg: 10px;
   --radius-pill: 9999px;
-
-  /* Soft Warm Elevation */
   --shadow-sheet: 0 1px 2px rgba(26, 26, 23, 0.04), 0 8px 24px -14px rgba(26, 26, 23, 0.12);
   --shadow-popover: 0 4px 12px rgba(26, 26, 23, 0.06), 0 18px 40px -16px rgba(26, 26, 23, 0.18);
-  --shadow-focus: 0 0 0 2px var(--surface-paper), 0 0 0 4px var(--accent-cobalt);
-
-  /* Motion Tokens (State-only) */
+  --shadow-focus: 0 0 0 2px var(--surface-paper), 0 0 0 4px var(--focus-ring);
   --motion-instant: 120ms;
   --motion-state: 200ms;
   --motion-reveal: 320ms;
@@ -71,14 +114,14 @@
   --ease-reveal: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-/* Hatching encodes Estimated / Uncertainty so meaning never relies on colour alone */
+/* Preserve the visual distinction of uncertainty without color-only meaning. */
 .atlas-hatch {
   background-image: repeating-linear-gradient(
     -45deg,
-    rgba(39, 67, 214, 0.16),
-    rgba(39, 67, 214, 0.16) 5px,
-    rgba(39, 67, 214, 0.04) 5px,
-    rgba(39, 67, 214, 0.04) 10px
+    color-mix(in srgb, var(--status-estimated) 22%, transparent),
+    color-mix(in srgb, var(--status-estimated) 22%, transparent) 5px,
+    color-mix(in srgb, var(--status-estimated) 7%, transparent) 5px,
+    color-mix(in srgb, var(--status-estimated) 7%, transparent) 10px
   );
 }
 
@@ -92,7 +135,6 @@
   );
 }
 
-/* Subtle paper highlight (layered soft light, never heavy glass blur) */
 .atlas-plate-sheen {
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.8), var(--shadow-sheet);
 }

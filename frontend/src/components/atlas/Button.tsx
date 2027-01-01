@@ -4,7 +4,7 @@ import { Loader2 } from "lucide-react";
 import { cn } from "../../lib/utils";
 
 const buttonVariants = cva(
-  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-sm font-sans font-medium transition-colors duration-[120ms] ease-atlas disabled:pointer-events-none disabled:opacity-45 cursor-pointer select-none",
+  "inline-flex min-h-11 items-center justify-center gap-2 whitespace-nowrap rounded-sm font-sans text-sm font-medium transition-colors duration-[120ms] ease-atlas disabled:pointer-events-none disabled:opacity-45 cursor-pointer select-none",
   {
     variants: {
       variant: {
@@ -12,16 +12,16 @@ const buttonVariants = cva(
         outline: "bg-sheet text-ink border border-rule-strong hover:border-ink hover:bg-paper",
         ghost: "bg-transparent text-ink-secondary border border-transparent hover:bg-margin hover:text-ink",
         cobaltGhost: "bg-cobalt-soft text-cobalt border border-cobalt-rule hover:bg-cobalt hover:text-sheet",
-        danger: "bg-gap-soft text-gap border border-gap-rule hover:bg-gap hover:text-sheet",
+        danger: "bg-gap-soft text-gap-text border border-gap-rule hover:bg-gap-accent hover:text-sheet",
         link: "bg-transparent text-cobalt border-0 underline underline-offset-4 hover:text-cobalt-hover p-0 h-auto",
       },
       size: {
-        xs: "h-7 px-2.5 text-xs",
-        sm: "h-8 px-3 text-[12.5px]",
-        md: "h-9 px-4 text-[13.5px]",
-        lg: "h-11 px-5 text-sm",
-        icon: "h-9 w-9 p-0",
-        "icon-sm": "h-7 w-7 p-0",
+        xs: "min-h-9 px-3 text-[13px]",
+        sm: "min-h-10 px-3.5 text-[13px]",
+        md: "min-h-11 px-4 text-sm",
+        lg: "min-h-12 px-5 text-base",
+        icon: "h-11 w-11 p-0",
+        "icon-sm": "h-10 w-10 p-0",
       },
     },
     defaultVariants: {

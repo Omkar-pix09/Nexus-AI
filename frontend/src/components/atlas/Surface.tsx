@@ -38,7 +38,7 @@ export const SectionHeading: React.FC<{
       className,
     )}
   >
-    <h2 className="font-serif text-[20px] font-medium leading-tight tracking-[-0.015em] text-ink">
+    <h2 className="font-serif text-2xl font-medium leading-tight tracking-[-0.015em] text-ink">
       {title}
     </h2>
     {meta && <div className="flex items-center gap-2">{meta}</div>}
@@ -76,14 +76,14 @@ export const KpiLedger: React.FC<{
         <div className="atlas-eyebrow flex items-center gap-1">{item.label}</div>
         <div
           className={cn(
-            "mt-1 font-mono text-2xl font-medium leading-none tracking-[-0.025em] tabular-nums",
+            "mt-1 font-mono text-3xl font-medium leading-none tracking-[-0.025em] tabular-nums",
             item.isGap ? "text-gap" : "text-ink",
           )}
         >
           {item.value}
         </div>
         {item.sub && (
-          <div className="mt-1.5 font-mono text-[10.5px] leading-snug text-ink-muted">
+          <div className="mt-2 font-sans text-[13px] leading-snug text-ink-secondary">
             {item.sub}
           </div>
         )}

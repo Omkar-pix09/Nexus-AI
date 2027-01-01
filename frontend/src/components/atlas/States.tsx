@@ -4,16 +4,22 @@ import { cn } from "../../lib/utils";
 import { Button } from "./Button";
 
 export const StatusDot: React.FC<{
-  tone?: "neutral" | "cobalt" | "gap";
+  tone?: "neutral" | "cobalt" | "proven" | "estimated" | "gap" | "working";
   pulse?: boolean;
+  label?: string;
   className?: string;
-}> = ({ tone = "neutral", pulse = false, className }) => (
+}> = ({ tone = "neutral", pulse = false, label, className }) => (
   <span
-    aria-hidden="true"
+    role={label ? "img" : undefined}
+    aria-label={label}
+    aria-hidden={label ? undefined : true}
     className={cn(
       "inline-block h-2 w-2 rounded-full shrink-0",
       tone === "cobalt" && "bg-cobalt",
-      tone === "gap" && "bg-gap",
+      tone === "proven" && "bg-proven",
+      tone === "estimated" && "bg-estimated",
+      tone === "gap" && "bg-gap-accent",
+      tone === "working" && "bg-working",
       tone === "neutral" && "bg-ink-muted",
       pulse && "animate-atlas-pulse",
       className,
@@ -28,7 +34,7 @@ export const LoadingState: React.FC<{
   <div
     role="status"
     aria-live="polite"
-    className={cn("flex items-center gap-2.5 py-6 text-sm text-ink-secondary", className)}
+    className={cn("flex items-center gap-2.5 py-6 text-base text-ink-secondary", className)}
   >
     <Loader2 size={16} className="animate-spin text-cobalt shrink-0" aria-hidden="true" />
     <span>{label}</span>
@@ -61,15 +67,15 @@ export const EmptyState: React.FC<{
 }> = ({ title, description, action, icon, className }) => (
   <div
     className={cn(
-      "flex flex-col items-start gap-2.5 rounded-sm border border-dashed border-rule-strong bg-paper/70 px-5 py-6",
+      "flex flex-col items-start gap-3 rounded-sm border border-dashed border-rule-strong bg-paper/70 px-5 py-6",
       className,
     )}
   >
     <div className="flex items-center gap-2 text-ink">
       {icon ?? <FolderOpen size={16} className="text-ink-muted shrink-0" aria-hidden="true" />}
-      <h3 className="text-sm font-semibold">{title}</h3>
+      <h3 className="text-lg font-semibold">{title}</h3>
     </div>
-    <p className="max-w-[56ch] text-[13px] leading-relaxed text-ink-secondary">{description}</p>
+    <p className="max-w-[64ch] text-base leading-relaxed text-ink-secondary">{description}</p>
     {action && <div className="pt-1">{action}</div>}
   </div>
 );
@@ -83,7 +89,7 @@ export const ErrorBanner: React.FC<{
   <div
     role="alert"
     className={cn(
-      "flex flex-wrap items-start gap-3 rounded-sm border border-gap-rule bg-gap-soft px-4 py-3 text-[13px] text-gap",
+      "flex flex-wrap items-start gap-3 rounded-sm border border-gap-rule bg-gap-soft px-4 py-3 text-base text-gap-text",
       className,
     )}
   >
@@ -101,7 +107,7 @@ export const ErrorBanner: React.FC<{
           variant="ghost"
           onClick={onDismiss}
           aria-label="Dismiss error"
-          className="text-gap hover:bg-gap/10 hover:text-gap"
+          className="text-gap-text hover:bg-gap-soft hover:text-gap-text"
         >
           <X size={14} />
         </Button>

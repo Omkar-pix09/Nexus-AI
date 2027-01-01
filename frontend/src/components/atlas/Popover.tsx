@@ -14,7 +14,7 @@ export const PopoverContent: React.FC<
       align={align}
       sideOffset={sideOffset}
       className={cn(
-        "z-50 w-72 rounded-md border border-rule-strong bg-sheet p-3.5 text-xs text-ink shadow-popover focus:outline-none animate-atlas-in",
+        "z-50 w-[min(90vw,24rem)] rounded-md border border-rule-strong bg-sheet p-4 text-base text-ink shadow-popover focus:outline-none animate-atlas-in",
         className,
       )}
       {...props}
@@ -33,7 +33,7 @@ export const TooltipContent: React.FC<
     <TooltipPrimitive.Content
       sideOffset={sideOffset}
       className={cn(
-        "z-50 max-w-xs rounded-sm border border-rule-strong bg-ink px-2.5 py-1.5 font-mono text-[11px] leading-snug text-paper shadow-popover",
+        "z-50 max-w-xs rounded-sm border border-rule-strong bg-ink px-3 py-2 font-sans text-[13px] leading-snug text-paper shadow-popover",
         className,
       )}
       {...props}
